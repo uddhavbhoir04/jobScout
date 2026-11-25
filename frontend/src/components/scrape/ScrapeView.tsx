@@ -8,16 +8,18 @@ import { Card, cn, ErrorNote, PageHeader, Skeleton } from "../ui";
 import { FilterPanel, type Filters } from "./FilterPanel";
 import { jobFilterParams } from "./JobFilters";
 import { LiveFeed } from "./LiveFeed";
+import { BoardPanel, type Board, type BoardFilters } from "./BoardPanel";
 import { TelegramPanel, type TelegramFilters } from "./TelegramPanel";
 
-type Source = "linkedin" | "telegram";
+type Source = "linkedin" | "telegram" | Board;
+const SOURCE_IDS: Source[] = ["telegram", "linkedin", "naukri", "indeed"];
+const asSource = (v: unknown): Source | null => (SOURCE_IDS.includes(v as Source) ? (v as Source) : null);
 const sourceKey = (userId: number) => `jobscout.source.user-${userId}`;
 
 function loadSource(userId: number): Source | null {
   if (typeof window === "undefined") return null;
   try {
-    const s = localStorage.getItem(sourceKey(userId));
-    return s === "telegram" || s === "linkedin" ? s : null;
+    return asSource(localStorage.getItem(sourceKey(userId)));
   } catch {
     return null;
   }
@@ -26,6 +28,8 @@ function loadSource(userId: number): Source | null {
 const SOURCES: { value: Source; title: string; body: string }[] = [
   { value: "telegram", title: "Telegram", body: "Public job channels. No account needed." },
   { value: "linkedin", title: "LinkedIn", body: "Hiring posts by hashtag. Needs a connected account." },
+  { value: "naukri", title: "Naukri", body: "Job listings with a recruiter email. Account optional." },
+  { value: "indeed", title: "Indeed", body: "Job listings with a recruiter email. Account optional." },
 ];
 
 const dateParams = (f: { datePreset: string; dateFrom: string; dateTo: string }) => ({
@@ -59,7 +63,7 @@ export function ScrapeView() {
       .then((list) => {
         setAccounts(list);
         // first visit: default to whatever works right away
-        setSourceState((s) => s ?? (list.some((a) => a.active) ? "linkedin" : "telegram"));
+        setSourceState((s) => s ?? (list.some((a) => a.active && a.platform === "linkedin") ? "linkedin" : "telegram"));
       })
       .catch((e) => {
         setAccounts([]);
@@ -70,7 +74,7 @@ export function ScrapeView() {
       .then((j) => {
         if (!j) return;
         setJobId(j.id);
-        if (j.status === "running") setSourceState(j.params.source === "telegram" ? "telegram" : "linkedin");
+        if (j.status === "running") setSourceState(asSource(j.params.source) ?? "linkedin");
       })
       .catch(() => {});
   }, []);
@@ -109,6 +113,9 @@ export function ScrapeView() {
 
   const startTelegram = (f: TelegramFilters) =>
     launch({ source: "telegram", keywords: f.keywords, ...dateParams(f), limit: f.limit, ...jobFilterParams(f) });
+
+  const startBoard = (board: Board, f: BoardFilters) =>
+    launch({ source: board, keywords: f.keywords, ...dateParams(f), limit: f.limit, headless: f.headless, ...jobFilterParams(f) });
 
   const stop = async () => {
     if (!jobId) return;
@@ -158,10 +165,13 @@ export function ScrapeView() {
 
           {source === null || (source === "linkedin" && accounts === null) ? (
             <Skeleton className="h-[480px]" />
+          ) : source === "naukri" || source === "indeed" ? (
+            <BoardPanel key={`${source}-${userId}`} board={source} userId={userId} accounts={(accounts ?? []).filter((a) => a.platform === source)}
+              running={running} starting={starting} stopping={stopping} onStart={(f) => startBoard(source, f)} onStop={stop} />
           ) : source === "telegram" ? (
             <TelegramPanel key={userId} userId={userId} running={running} starting={starting} stopping={stopping} onStart={startTelegram} onStop={stop} />
           ) : (
-            <FilterPanel key={userId} userId={userId} accounts={accounts ?? []} running={running} starting={starting} stopping={stopping} onStart={startLinkedIn} onStop={stop} />
+            <FilterPanel key={userId} userId={userId} accounts={(accounts ?? []).filter((a) => a.platform === "linkedin")} running={running} starting={starting} stopping={stopping} onStart={startLinkedIn} onStop={stop} />
           )}
         </Card>
 

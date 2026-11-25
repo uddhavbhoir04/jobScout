@@ -5,6 +5,11 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { API_URL, type JobEvent, type JobStatus, type LogEvent, type PostEvent, type ProgressEvent, type SummaryEvent } from "@/lib/api";
 import { Badge, Button, buttonClass, Card, cn, EmptyState, Notice, Segmented, Spinner } from "../ui";
+import { QAList, STATUS as APPLY_STATUS } from "../apply/ApplicationsList";
+
+const SITE: Record<string, string> = { linkedin: "LinkedIn", telegram: "Telegram", naukri: "Naukri", indeed: "Indeed" };
+/** What a run collects: LinkedIn/Telegram contacts, Naukri/Indeed jobs with an email, or auto-apply applications. */
+type Unit = "contacts" | "jobs" | "applications";
 
 const STOP_REASON: Record<string, string> = {
   "target reached": "Found all the contacts you asked for.",
@@ -13,9 +18,22 @@ const STOP_REASON: Record<string, string> = {
   "no channel could be read": "None of your Telegram channels could be read. Check them in Settings.",
 };
 
-function reasonText(summary: SummaryEvent, telegram: boolean) {
+function reasonText(summary: SummaryEvent, telegram: boolean, source: string, unit: Unit) {
   const known = STOP_REASON[summary.stop_reason];
-  if (known) return known;
+  if (known && unit === "contacts") return known;
+  if (unit === "applications") {
+    if (summary.stop_reason === "target reached") return "Sent all the applications you asked for.";
+    if (summary.stop_reason === "stopped by you") return "You stopped auto apply.";
+    return summary.stop_reason.charAt(0).toUpperCase() + summary.stop_reason.slice(1) + ".";
+  }
+  if (unit === "jobs") {
+    if (summary.stop_reason === "target reached") return "Found all the jobs you asked for.";
+    if (summary.stop_reason === "stopped by you") return "You stopped the search.";
+    if (summary.stop_reason.startsWith("no more jobs with an email")) {
+      return `${SITE[source]} has no more jobs with an email in the description for these keywords and dates. More keywords, more locations or a wider date range may find more.`;
+    }
+    return summary.stop_reason;
+  }
   if (summary.stop_reason.startsWith("no more matching")) {
     return telegram
       ? "There are no more matching posts in your channels for these dates. A wider date range, more keywords or another channel may find more."
@@ -65,9 +83,13 @@ export function LiveFeed({
     );
   }
 
-  const saved = posts.filter((p) => p.status === "saved");
-  const skipped = posts.filter((p) => p.status === "skipped");
-  const collected = summary?.collected ?? progress?.collected ?? saved.filter((p) => p.counted !== false).length;
+  const unit = ((start?.unit as Unit | undefined) ?? "contacts") as Unit;
+  const source = (start?.source as string | undefined) ?? "linkedin";
+  // auto apply: jobs left for you ("needs you") and failures belong with the results, not the skipped list
+  const isResult = (p: PostEvent) => p.status === "saved" || p.apply_status === "needs_you" || p.apply_status === "failed";
+  const saved = posts.filter(isResult);
+  const skipped = posts.filter((p) => !isResult(p));
+  const collected = summary?.collected ?? progress?.collected ?? posts.filter((p) => p.status === "saved" && p.counted !== false).length;
   const scanned = summary?.scanned ?? progress?.scanned ?? 0;
   const limit = (start?.limit as number | undefined) ?? progress?.limit ?? 0;
   const telegram = start?.source === "telegram";
@@ -85,9 +107,11 @@ export function LiveFeed({
             <span className={cn("h-2.5 w-2.5 rounded-full", status === "done" ? "bg-brand-600" : status === "error" ? "bg-red-600" : "bg-zinc-400")} aria-hidden />
           )}
           <h2 className="text-[15px] font-semibold text-ink" aria-live="polite">
-            {running
-              ? `Searching ${telegram ? "Telegram" : "LinkedIn"}`
-              : status === "done" ? "Search finished" : status === "stopped" ? "Search stopped" : "Search failed"}
+            {unit === "applications"
+              ? running ? `Applying on ${SITE[source]}${start?.dry_run ? " (dry run)" : ""}` : status === "done" ? "Auto apply finished" : status === "stopped" ? "Auto apply stopped" : "Auto apply failed"
+              : running
+                ? `Searching ${SITE[source] ?? "LinkedIn"}`
+                : status === "done" ? "Search finished" : status === "stopped" ? "Search stopped" : "Search failed"}
           </h2>
           {running && (
             <Button size="sm" variant="danger" className="ml-auto" onClick={onStop} disabled={stopping}>
@@ -99,11 +123,13 @@ export function LiveFeed({
 
         <p className="mt-3 text-sm text-zinc-700">
           <span className="text-2xl font-semibold tabular-nums text-ink">{collected}</span>
-          {limit > 0 && <span className="tabular-nums"> of {limit}</span>} new contacts found
-          <span className="text-zinc-600"> · {scanned} posts checked</span>
+          {limit > 0 && <span className="tabular-nums"> of {limit}</span>}{" "}
+          {unit === "applications" ? (start?.dry_run ? "applications filled (not sent)" : "applications sent")
+            : unit === "jobs" ? "jobs with an email saved" : "new contacts found"}
+          <span className="text-zinc-600"> · {scanned} {unit === "contacts" ? "posts" : "jobs"} checked</span>
         </p>
         {limit > 0 && (
-          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-zinc-100" role="progressbar" aria-label="Contacts found"
+          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-zinc-100" role="progressbar" aria-label="Progress"
             aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
             <div className="h-full rounded-full bg-brand-600 transition-[width] duration-500" style={{ width: `${pct}%` }} />
           </div>
@@ -111,7 +137,7 @@ export function LiveFeed({
         {running && lastLog && <p className="mt-2 truncate text-[13px] text-zinc-600">{lastLog.message}</p>}
       </div>
 
-      {summary && <SummaryBox summary={summary} telegram={telegram} />}
+      {summary && <SummaryBox summary={summary} telegram={telegram} source={source} unit={unit} />}
 
       {logs.some((l) => l.type === "error" || l.level === "error" || l.level === "warning") && !running && (
         <div className="border-b border-line px-5 py-3">
@@ -137,11 +163,18 @@ export function LiveFeed({
         {visible.length === 0 && (
           <p className="px-5 py-10 text-center text-sm text-zinc-600">
             {view === "saved"
-              ? running ? "Checking posts. Contacts show up here as soon as they're found." : "No contacts were found in this search."
+              ? running
+                ? unit === "applications" ? "Looking for Easy Apply jobs. Each application shows up here as it's sent."
+                  : unit === "jobs" ? "Checking jobs. Jobs with an email show up here as soon as they're found."
+                  : "Checking posts. Contacts show up here as soon as they're found."
+                : unit === "applications" ? "Nothing was applied to in this run." : unit === "jobs" ? "No jobs with an email were found." : "No contacts were found in this search."
               : "No posts skipped."}
           </p>
         )}
-        {visible.map((p) => (p.status === "saved" ? <SavedPost key={p.seq} p={p} /> : <SkippedPost key={p.seq} p={p} />))}
+        {visible.map((p) =>
+          p.kind === "application" && p.apply_status !== "skipped" ? <ApplicationEvent key={p.seq} p={p} />
+            : p.status === "saved" ? <SavedPost key={p.seq} p={p} /> : <SkippedPost key={p.seq} p={p} />,
+        )}
       </div>
 
       {logs.length > 0 && (
@@ -163,19 +196,24 @@ export function LiveFeed({
   );
 }
 
-function SummaryBox({ summary, telegram }: { summary: SummaryEvent; telegram: boolean }) {
+function SummaryBox({ summary, telegram, source, unit }: { summary: SummaryEvent; telegram: boolean; source: string; unit: Unit }) {
   const reasons = Object.entries(summary.skipped).sort((a, b) => b[1] - a[1]);
   const reached = summary.stop_reason === "target reached";
   return (
     <div className="space-y-3 border-b border-line px-5 py-4">
-      <Notice tone={reached ? "success" : "info"}>{reasonText(summary, telegram)}</Notice>
+      <Notice tone={reached ? "success" : "info"}>{reasonText(summary, telegram, source, unit)}</Notice>
       {summary.failed_accounts.length > 0 && (
         <Notice tone="warning">
           {telegram ? "Couldn't read: " : "These accounts need to log in again (Settings): "}
           {summary.failed_accounts.join(", ")}
         </Notice>
       )}
-      {summary.saved > 0 && (
+      {unit === "applications" && (
+        <div className="flex flex-wrap gap-2">
+          <Link href="/apply?tab=applications" className={buttonClass("secondary", "sm")}>See all applications</Link>
+        </div>
+      )}
+      {summary.saved > 0 && unit !== "applications" && (
         <div className="flex flex-wrap gap-2">
           <a href={`${API_URL}/api/contacts.xlsx?run_id=${summary.run_id}`} className={buttonClass("secondary", "sm")}>
             Download these contacts (Excel)
@@ -212,7 +250,18 @@ function SavedPost({ p }: { p: PostEvent }) {
           <Badge tone="green">New contact</Badge>
         )}
       </div>
-      {p.hiring_for && <p className="mt-1 text-sm text-zinc-800">{p.hiring_for}</p>}
+      {p.kind === "job" ? (
+        <p className="mt-1 text-sm text-zinc-800">
+          {p.url ? (
+            <a href={p.url} target="_blank" rel="noreferrer" className="font-medium text-ink hover:underline">{p.job_title}</a>
+          ) : (
+            <span className="font-medium text-ink">{p.job_title}</span>
+          )}
+          {[p.location, p.experience, p.salary, p.work_mode].filter(Boolean).map((x) => <span key={x} className="text-zinc-600"> · {x}</span>)}
+        </p>
+      ) : (
+        p.hiring_for && <p className="mt-1 text-sm text-zinc-800">{p.hiring_for}</p>
+      )}
       <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
         {p.contact_name && <Field label="Contact" value={p.contact_name} />}
         {(p.emails ?? []).map((e) => <Field key={e} label="Email" value={e} copy />)}
@@ -224,6 +273,37 @@ function SavedPost({ p }: { p: PostEvent }) {
         <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} aria-hidden />
       </button>
       {open && <p className="wrap-anywhere mt-1 whitespace-pre-line rounded-md bg-zinc-50 p-3 text-[13px] leading-6 text-zinc-800">{p.text}</p>}
+    </article>
+  );
+}
+
+function ApplicationEvent({ p }: { p: PostEvent }) {
+  const [open, setOpen] = useState(false);
+  const st = APPLY_STATUS[p.apply_status ?? "failed"];
+  return (
+    <article className="feed-in px-5 py-4">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <Badge tone={st.tone}>{st.label}</Badge>
+        {p.url ? (
+          <a href={p.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[15px] font-medium text-ink hover:underline">
+            {p.job_title} <ExternalLink className="h-3.5 w-3.5 text-zinc-500" aria-label="(opens in a new tab)" />
+          </a>
+        ) : (
+          <span className="text-[15px] font-medium text-ink">{p.job_title}</span>
+        )}
+        <span className="text-sm text-zinc-600">{[p.company, p.location].filter(Boolean).join(" · ")}</span>
+      </div>
+      {p.reason && <p className="mt-1 text-sm text-zinc-700">{p.reason}</p>}
+      {(p.questions?.length ?? 0) > 0 && (
+        <>
+          <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
+            className="mt-2 inline-flex h-8 items-center gap-1 text-[13px] font-medium text-zinc-600 hover:text-ink">
+            {open ? "Hide the answers" : `Answers given (${p.questions!.length})`}
+            <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} aria-hidden />
+          </button>
+          {open && <QAList questions={p.questions!} />}
+        </>
+      )}
     </article>
   );
 }

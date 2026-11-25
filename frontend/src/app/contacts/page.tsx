@@ -4,7 +4,7 @@ import { ChevronDown, ExternalLink, FileText, History, Search, Users } from "luc
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { RunRow } from "@/components/home/HomeView";
-import { api, API_URL, timeAgo, type Contact, type Page, type Post, type Run } from "@/lib/api";
+import { api, API_URL, PLATFORM_LABEL, timeAgo, type Contact, type Page, type Post, type Run } from "@/lib/api";
 import {
   Badge,
   buttonClass,
@@ -210,8 +210,20 @@ function PostsList({ query, onError }: { query: string; onError: (m: string) => 
                 <span className="text-[15px] font-medium text-ink">{p.author || "Unknown poster"}</span>
               )}
               <span className="text-[13px] text-zinc-600">posted {timeAgo(p.posted_at)}</span>
+              {p.platform && <Badge dot={false}>{PLATFORM_LABEL[p.platform] ?? p.platform}</Badge>}
             </div>
-            {p.hiring_for && <p className="mt-1 text-sm text-zinc-800">{p.hiring_for}</p>}
+            {p.job_title ? (
+              <p className="mt-1 text-sm text-zinc-800">
+                {p.url ? (
+                  <a href={p.url} target="_blank" rel="noreferrer" className="font-medium text-ink hover:underline">{p.job_title}</a>
+                ) : (
+                  <span className="font-medium text-ink">{p.job_title}</span>
+                )}
+                {[p.location, p.experience, p.salary, p.work_mode].filter(Boolean).map((x) => <span key={x} className="text-zinc-600"> · {x}</span>)}
+              </p>
+            ) : (
+              p.hiring_for && <p className="mt-1 text-sm text-zinc-800">{p.hiring_for}</p>
+            )}
             {(p.emails.length > 0 || p.phones.length > 0) && (
               <p className="wrap-anywhere mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink">
                 {p.emails.map((e) => <span key={e}>{e}</span>)}

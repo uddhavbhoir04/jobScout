@@ -3,7 +3,7 @@
 import { ArrowRight, Check, History } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api, API_URL, timeAgo, type Account, type EmailSettings, type Run, type Stats } from "@/lib/api";
+import { api, PLATFORM_LABEL, API_URL, timeAgo, type Account, type EmailSettings, type Run, type Stats } from "@/lib/api";
 import { useAuth } from "../auth/AuthProvider";
 import { Badge, buttonClass, Card, CardHeader, cn, EmptyState, PageHeader, Skeleton, StatRow } from "../ui";
 
@@ -181,19 +181,20 @@ function NextUp({ text, href, cta }: { text: string; href: string; cta: string }
 }
 
 export function RunRow({ r }: { r: Run }) {
+  const applying = r.kind === "apply";
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
       <div className="min-w-0 flex-1 basis-56">
         <p className="wrap-anywhere text-sm font-medium text-ink">{r.hashtags.length ? r.hashtags.join(", ") : "Any job post"}</p>
         <p className="mt-0.5 text-[13px] text-zinc-600">
-          Posted {r.date_filter.replace(/-/g, " ")} · started {timeAgo(r.started_at)}
+          {PLATFORM_LABEL[r.platform] ?? r.platform}{applying ? " auto apply" : ""} · posted {r.date_filter.replace(/-/g, " ")} · started {timeAgo(r.started_at)}
         </p>
       </div>
       <span className="text-sm tabular-nums text-zinc-700">
-        <b className="font-semibold text-ink">{r.saved}</b> of {r.limit} contacts
+        <b className="font-semibold text-ink">{r.saved}</b> of {r.limit} {applying ? "applications" : "contacts"}
       </span>
       {r.status === "failed" ? <Badge tone="red">Failed</Badge> : r.status === "running" ? <Badge tone="blue">Running</Badge> : null}
-      {r.status !== "running" && r.saved > 0 && (
+      {r.status !== "running" && r.saved > 0 && !applying && (
         <a href={`${API_URL}/api/contacts.xlsx?run_id=${r.id}`} className={buttonClass("secondary", "sm")}>
           Download Excel
         </a>

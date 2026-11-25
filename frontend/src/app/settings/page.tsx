@@ -11,7 +11,7 @@ import { api, type EmailSettings } from "@/lib/api";
 
 const SECTIONS = [
   { id: "account", label: "Your account" },
-  { id: "linkedin", label: "LinkedIn accounts" },
+  { id: "linkedin", label: "Site accounts" },
   { id: "telegram", label: "Telegram channels" },
   { id: "gmail", label: "Gmail sender" },
   { id: "resume", label: "Resume and notes" },

@@ -167,17 +167,32 @@ export function MoreFilters({
   );
 }
 
-export function LimitField({ value, onChange, disabled }: { value: number; onChange: (n: number) => void; disabled?: boolean }) {
-  const clamp = (n: number) => Math.max(1, Math.min(100, Math.round(n) || 1));
+export function LimitField({
+  value,
+  onChange,
+  disabled,
+  max = 100,
+  label = "Contacts to collect",
+  help = "The search keeps going until it finds this many new contacts (up to 100).",
+}: {
+  value: number;
+  onChange: (n: number) => void;
+  disabled?: boolean;
+  max?: number;
+  label?: string;
+  help?: ReactNode;
+}) {
+  const top = Math.max(1, max);
+  const clamp = (n: number) => Math.max(1, Math.min(top, Math.round(n) || 1));
   return (
     <div>
       <div className="flex items-center gap-3">
-        <input type="range" min={1} max={100} value={value} disabled={disabled} aria-label="Contacts to collect"
+        <input type="range" min={1} max={top} value={Math.min(value, top)} disabled={disabled} aria-label={label}
           onChange={(e) => onChange(clamp(Number(e.target.value)))} className="h-10 flex-1 accent-brand-700" />
-        <Input type="number" inputMode="numeric" min={1} max={100} value={value} disabled={disabled} aria-label="Contacts to collect (number)"
+        <Input type="number" inputMode="numeric" min={1} max={top} value={value} disabled={disabled} aria-label={`${label} (number)`}
           onChange={(e) => onChange(clamp(Number(e.target.value)))} className="w-20 text-center tabular-nums" />
       </div>
-      <Help>The search keeps going until it finds this many new contacts (up to 100).</Help>
+      <Help>{help}</Help>
     </div>
   );
 }
@@ -190,6 +205,8 @@ export function StartStop({
   blocker,
   onStart,
   onStop,
+  startLabel = "Start search",
+  stopLabel = "Stop search",
 }: {
   running: boolean;
   starting: boolean;
@@ -197,18 +214,20 @@ export function StartStop({
   blocker: string | null;
   onStart: () => void;
   onStop: () => void;
+  startLabel?: string;
+  stopLabel?: string;
 }) {
   return (
     <div className="sticky bottom-0 -mx-5 -mb-5 border-t border-line bg-surface px-5 py-4 sm:static sm:mx-0 sm:mb-0 sm:border-0 sm:p-0">
       {running ? (
         <Button variant="danger" className="w-full" onClick={onStop} disabled={stopping}>
           {stopping ? <Spinner label="Stopping" /> : <Square className="h-4 w-4" aria-hidden />}
-          {stopping ? "Stopping after this post" : "Stop search"}
+          {stopping ? "Stopping after this one" : stopLabel}
         </Button>
       ) : (
         <Button variant="primary" className="w-full" disabled={!!blocker || starting} onClick={onStart} aria-describedby={blocker ? "start-blocker" : undefined}>
           {starting ? <Spinner label="Starting" /> : <Play className="h-4 w-4" aria-hidden />}
-          {starting ? "Starting" : "Start search"}
+          {starting ? "Starting" : startLabel}
         </Button>
       )}
       {!running && blocker && <p id="start-blocker" className={cn("mt-2 text-center text-[13px] text-zinc-600")}>{blocker}</p>}
