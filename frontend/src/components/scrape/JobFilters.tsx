@@ -6,7 +6,9 @@ import { Button, ChoiceChips, cn, Help, Input, Label, Spinner } from "../ui";
 
 // Form parts shared by the LinkedIn and Telegram search forms.
 // Filter rules (the backend enforces them too): a post's experience may not go above the max; with a location set,
-// the post must mention one of them unless it's remote. Posts that don't mention experience or work type are kept.
+// the post must mention one of them, unless it's remote and you're looking for remote work (Remote selected, or no
+// work type selected): hybrid / on-site jobs always have to be in one of your locations. Posts that don't mention
+// experience or work type are kept.
 
 export type WorkType = "remote" | "hybrid" | "on-site";
 
@@ -150,7 +152,7 @@ export function MoreFilters({
           <Label htmlFor="location">Location</Label>
           <Input id="location" value={value.location} disabled={disabled} maxLength={200} placeholder="Pune, Bangalore"
             aria-describedby="location-help" onChange={(e) => onChange({ location: e.target.value })} />
-          <Help id="location-help">Separate cities with commas. Remote jobs are always kept.</Help>
+          <Help id="location-help">Separate cities with commas. Hybrid and on-site jobs must be in one of these; remote jobs can be anywhere.</Help>
         </div>
 
         <div>
