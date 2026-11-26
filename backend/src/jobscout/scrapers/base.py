@@ -81,3 +81,70 @@ def html_to_text(html_text: str | None) -> str:
     s = re.sub(r"[ \t]+", " ", s)
     s = re.sub(r"\n[ \t]+", "\n", s)
     return re.sub(r"\n{3,}", "\n\n", s).strip()
+
+
+def slug(text: str) -> str:
+    """'Node.js Developer' -> 'node-js-developer' (URL path pieces on the job boards)."""
+    return re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")
+
+
+def epoch_to_dt(value, ms: bool = True) -> datetime | None:
+    try:
+        return datetime.fromtimestamp(int(value) / (1000 if ms else 1)).astimezone()
+    except (TypeError, ValueError, OSError):
+        return None
+
+
+def iso_to_dt(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return dt if dt.tzinfo else dt.astimezone()
+    except ValueError:
+        return None
+
+
+def years_text(lo, hi) -> str | None:
+    """(2, 5) -> '2-5 Yrs', (3, None) -> '3+ Yrs' (the shape the experience filter reads)."""
+    if lo is None and hi is None:
+        return None
+    if hi is None:
+        return f"{lo}+ Yrs"
+    return f"{lo if lo is not None else 0}-{hi} Yrs"
+
+
+class PageScraper:
+    """Base for boards searched by opening pages in the shared browser (guest profile)."""
+
+    def __init__(self, ctx, headless: bool = False):
+        self.ctx = ctx
+        self.headless = headless
+        self.page = ctx.pages[0] if ctx.pages else ctx.new_page()
+
+    def next_data(self, url: str) -> dict | None:
+        """Open a Next.js page and return its __NEXT_DATA__ JSON (None if the page has none)."""
+        import json
+
+        self.page.goto(url, wait_until="domcontentloaded", timeout=60_000)
+        self.check_blocked()
+        raw = self.page.evaluate("() => (document.getElementById('__NEXT_DATA__') || {textContent: ''}).textContent")
+        try:
+            return json.loads(raw) if raw else None
+        except ValueError:
+            return None
+
+    BLOCK_TITLES = ("just a moment", "access denied", "attention required", "are you a robot", "security check")
+    NAME = "This site"
+
+    def check_blocked(self) -> None:
+        try:
+            title = self.page.title().lower()
+        except Exception:  # noqa: BLE001
+            return
+        if any(t in title for t in self.BLOCK_TITLES):
+            hint = " Turn on “Show the browser window” and try again." if self.headless else ""
+            raise BoardBlocked(f"{self.NAME} asked for a human check.{hint}")
+
+    def fetch_description(self, listing: "JobListing") -> str:
+        return listing.description

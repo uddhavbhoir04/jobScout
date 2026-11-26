@@ -1,0 +1,155 @@
+{
+ "props": {
+  "pageProps": {
+   "apolloState": {
+    "data": {
+     "JobListingSearchResult:1053169": {
+      "__typename": "JobListingSearchResult",
+      "autoPosted": false,
+      "atsSource": null,
+      "description": "**Job Description**\r\nExpert in Python. Comfortable with Web frameworks, such as Flask or Django\r\nFamiliarity with Object Relational Mapping Libraries and ability to Integrate with Multiple Data Sources into One System\r\nUnderstanding of Limitations of Python and Multi Process Architecture. Understanding of Design Principles of Scalable Application\r\nHas familiarity with data frameworks in Python - Pandas or PySpark.\r\nGood object-oriented design skills and knowledge of design patterns.\r\nKnowledge of key-value stores, caching, search, messaging queues",
+      "jobType": "full-time",
+      "liveStartAt": 1794471359,
+      "locationNames": [
+       "Bengaluru",
+       "Bangalore Urban"
+      ],
+      "primaryRoleTitle": "Software Engineer",
+      "remote": false,
+      "remoteConfig": null,
+      "acceptedRemoteLocationNames": [],
+      "slug": "python-developer",
+      "title": "Python Developer",
+      "compensation": "",
+      "yearsExperienceMin": 2,
+      "yearsExperienceMax": null,
+      "id": "1053169",
+      "isBookmarked": false
+     },
+     "JobListingSearchResult:5127264": {
+      "__typename": "JobListingSearchResult",
+      "autoPosted": false,
+      "atsSource": null,
+      "description": "As a Python Developer, you will design, develop, and maintain web applications, backend services, and automation scripts. You will collaborate with cross-functional teams to deliver high-quality solutions and contribute to the full software development lifecycle. This role is ideal for fresh graduates or early-career professionals who want to grow their Python expertise.\n\n**Key Responsibilities**\n* Write clean, efficient, and maintainable Python code for applications and services.\n* Develop backend systems, APIs, and automation scripts.\n* Work with databases like MySQL, PostgreSQL, or MongoDB for data management.\n* Collaborate with frontend developers, DevOps, and product teams to deliver high-quality solutions.\n* Troubleshoot, debug, and optimize code for performance and scalability.\n* Follow best practices for version control (Git), testing, and documentation.\n* Stay updated with the latest Python frameworks, tools, and libraries.\n\n**Required Skills &amp; Qualifications**\n* Bachelor’s degree in Computer Science, IT, or related fields.\n* Freshers from batch 2024, 2025, 2026 or early-career professionals welcome.\n* Strong knowledge of Python programming and object-oriented concepts.\n* Familiarity with web frameworks like Django, Flask, or FastAPI.\n* Understanding of RESTful APIs, databases, and cloud platforms (AWS/GCP/Azure).\n* Strong problem-solving and analytical skills.\n* Good communication and teamwork abilities.\n\n**Why Join Us**\n* Hands-on experience with real-world Python projects.\n* Mentorship from experienced developers and engineers.\n* Exposure to modern development tools, frameworks, and cloud technologies.\n* Opportunities for career growth, learning, and skill development.\n* Collaborative and inclusive work environment in Pune.",
+      "jobType": "full-time",
+      "liveStartAt": 1795198597,
+      "locationNames": [
+       "Pune"
+      ],
+      "primaryRoleTitle": "Frontend Engineer",
+      "remote": true,
+      "remoteConfig": {
+       "__typename": "JobListingRemoteConfig",
+       "kind": "ONSITE_OR_REMOTE",
+       "wfhFlexible": false
+      },
+      "acceptedRemoteLocationNames": [],
+      "slug": "python-developer",
+      "title": "Python Developer",
+      "compensation": "₹25,000 – ₹30,000 • No equity",
+      "yearsExperienceMin": 1,
+      "yearsExperienceMax": null,
+      "id": "5127264",
+      "isBookmarked": false
+     },
+     "JobListingSearchResult:3025954": {
+      "__typename": "JobListingSearchResult",
+      "autoPosted": false,
+      "atsSource": null,
+      "description": "We are seeking a talented and experienced Full Stack Developer to join our dynamic team. The ideal candidate will have a strong background in Python and Django for backend development, coupled with proficiency in Angular/React/Next.js for front-end development. A solid understanding of system design principles, cloud service providers and excellent communication skills are essential for this role.\n\n**Key Responsibilities:**\n\n* Develop and maintain scalable web applications using Python and Django for the backend.\n* Design and implement responsive user interfaces using Angular/React/Next.js.\n* Collaborate with cross-functional teams to define, design, and ship new features.\n* Ensure the performance, quality, and responsiveness of applications.\n* Identify and correct bottlenecks and fix bugs.\n* Help maintain code quality, organization, and automation.\n* Participate in code reviews and provide constructive feedback to peers.\n* Stay up-to-date with the latest industry trends and technologies to ensure our stack remains current.\n\n**Required Qualifications:**\n\n* Bachelor’s degree in Computer Science, Information Technology, or a related field.\n* At least 2 years of professional experience in full stack development.\n* Strong proficiency in Python and Django for backend and Angular for front-end development.\n* Understanding of fundamental design principles for building scalable applications.\n* Experience with version control systems, preferably Git.\n* Familiarity with database technologies such as PostgreSQL, MySQL, or MongoDB.\n* Basic understanding of front-end technologies, such as HTML5, CSS3, and JavaScript.\n* Experience with RESTful APIs and integrating front-end with back-end services.\n* Strong problem-solving skills and a keen attention to detail.\n* Excellent verbal and written communication skills.\n\n**Preferred Qualifications:**\n\n* Experience with cloud platforms such as AWS, Azure, or Google Cloud.\n* Knowledge of containerization technologies like Docker and Kubernetes.\n* Familiarity with Agile/Scrum methodologies.\n* Experience with automated testing frameworks and CI/CD pipelines.",
+      "jobType": "full-time",
+      "liveStartAt": 1792749104,
+      "locationNames": [
+       "Gurugram"
+      ],
+      "primaryRoleTitle": "Full-Stack Engineer",
+      "remote": false,
+      "remoteConfig": {
+       "__typename": "JobListingRemoteConfig",
+       "kind": "ONSITE",
+       "wfhFlexible": true
+      },
+      "acceptedRemoteLocationNames": [],
+      "slug": "python-developer",
+      "title": "Python Developer",
+      "compensation": "₹9L – ₹14L • No equity",
+      "yearsExperienceMin": 2,
+      "yearsExperienceMax": null,
+      "id": "3025954",
+      "isBookmarked": false
+     },
+     "JobListingSearchResult:4627306": {
+      "__typename": "JobListingSearchResult",
+      "autoPosted": false,
+      "atsSource": null,
+      "description": "SandCup Design is a design and strategy firm helping businesses build products, brands, and ecosystems that scale and endure. With an acumen spanning design, technology, AI, and visual production, we collaborate across industries including Fintech, Oil and Gas, Aviation, Civic Tech, Wellness, and more; creating purposeful solutions. \n \n \nAs a Python Developer, you’ll be responsible for building, scaling, and maintaining backend systems that power our digital products and internal workflows. Your work will focus on creating reliable services, clean data flows, and structured logic that support real-world use cases. \n\nYou’ll collaborate closely with designers, product thinkers, and developers to ensure that what gets built is not just functional, but dependable and easy to work with over time. \n\nHow your day would look like at SandCup:\n* Develop and maintain backend systems and services using Python. \n* Design and build APIs that connect different parts of the product ecosystem. \n* Work with databases to structure, store, and retrieve data efficiently. \n* Collaborate with front-end developers to support seamless integrations. \n* Debug, test, and improve system performance and reliability. \n* Participate in technical discussions and contribute to better system decisions. \n\nYou’ll be a great fit if:\n* You think in terms of systems, not just individual features. \n* You value clean, readable, and maintainable code. \n* You’re comfortable working with data, logic, and backend workflows. \n* You can collaborate across teams and explain your approach clearly. \n* You manage your work with ownership in a fast-moving environment. \n\nTools:\n* Python \n* Frameworks (Django / Flask / FastAPI) \n* Databases (PostgreSQL / MySQL / MongoDB) \n* REST APIs \n* Git \n \nSkills:\n* Backend Development \n* API Design &amp; Development \n* Database Management \n* System Design \n* Problem Solving \n\nValues SandCup Believes In:\n* Inclusivity and Equality \n* Innovative Creation and Imagination \n* Commitment, Quality, and Leadership \n* Flexible Working Hours \n* Healthy and Creative Work Environment \n* Global Exposure \n* Supportive Teamwork \n* Simplicity and Respect \n* Chance to Explore Various Fields of Design \n\n \nLet’s create the uncreated!",
+      "jobType": "full-time",
+      "liveStartAt": 1787565883,
+      "locationNames": [
+       "Ahmedabad"
+      ],
+      "primaryRoleTitle": "Backend Engineer",
+      "remote": false,
+      "remoteConfig": {
+       "__typename": "JobListingRemoteConfig",
+       "kind": "ONSITE",
+       "wfhFlexible": false
+      },
+      "acceptedRemoteLocationNames": [],
+      "slug": "python-developer",
+      "title": "Python Developer",
+      "compensation": "₹6L – ₹10L",
+      "yearsExperienceMin": 3,
+      "yearsExperienceMax": null,
+      "id": "4627306",
+      "isBookmarked": false
+     },
+     "StartupResult:1147664": {
+      "__typename": "StartupResult",
+      "id": "1147664",
+      "name": "Impact Analytics",
+      "slug": "impact-analytics-1",
+      "highlightedJobListings": [
+       {
+        "__ref": "JobListingSearchResult:1053169"
+       }
+      ]
+     },
+     "StartupResult:11324856": {
+      "__typename": "StartupResult",
+      "id": "11324856",
+      "name": "WafyNet",
+      "slug": "wafynet",
+      "highlightedJobListings": [
+       {
+        "__ref": "JobListingSearchResult:5127264"
+       }
+      ]
+     },
+     "StartupResult:987655": {
+      "__typename": "StartupResult",
+      "id": "987655",
+      "name": "Monsoon CreditTech",
+      "slug": "monsoon-fintech",
+      "highlightedJobListings": [
+       {
+        "__ref": "JobListingSearchResult:3025954"
+       }
+      ]
+     },
+     "StartupResult:9808783": {
+      "__typename": "StartupResult",
+      "id": "9808783",
+      "name": "Sandcup Design Studio",
+      "slug": "sandcup-design-studio",
+      "highlightedJobListings": [
+       {
+        "__ref": "JobListingSearchResult:4627306"
+       }
+      ]
+     }
+    }
+   }
+  }
+ }
+}

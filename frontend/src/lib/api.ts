@@ -73,6 +73,7 @@ export type PostEvent = JobEvent & {
   note?: string | null; // why a saved post didn't count
   // job boards (Naukri, Indeed) and auto apply
   kind?: "job" | "application";
+  site?: Platform; // "All sites" searches: which site this came from
   apply_status?: ApplyStatus;
   questions?: ApplyQA[];
   url?: string | null;
@@ -98,6 +99,19 @@ export type SummaryEvent = JobEvent & {
   failed_accounts: string[];
   unprocessed_tags: string[];
   stopped: boolean;
+  run_ids?: number[]; // "All sites": one run per site
+  sites?: SiteOutcome[];
+};
+
+/** One site's part of an "All sites" search. */
+export type SiteOutcome = {
+  site: Platform;
+  name: string;
+  collected: number;
+  scanned: number;
+  run_id: number | null;
+  stop_reason: string;
+  skipped: boolean;
 };
 
 export type Stats = {
@@ -144,15 +158,18 @@ export type Post = {
   work_mode: string | null;
 };
 
-export type Platform = "linkedin" | "telegram" | "naukri" | "indeed" | "wellfound";
+export type Platform = "linkedin" | "telegram" | "naukri" | "indeed" | "foundit" | "instahyre" | "cutshort" | "wellfound";
 
 /** Job boards: runs save every matching job, so exports list jobs rather than contacts. */
-export const JOB_BOARDS: Platform[] = ["naukri", "indeed"];
+export const JOB_BOARDS: Platform[] = ["naukri", "indeed", "foundit", "instahyre", "cutshort", "wellfound"];
 export const PLATFORM_LABEL: Record<Platform, string> = {
   linkedin: "LinkedIn",
   telegram: "Telegram",
   naukri: "Naukri",
   indeed: "Indeed",
+  foundit: "foundit",
+  instahyre: "Instahyre",
+  cutshort: "Cutshort",
   wellfound: "Wellfound",
 };
 

@@ -7,7 +7,13 @@ import { API_URL, type JobEvent, type JobStatus, type LogEvent, type PostEvent, 
 import { Badge, Button, buttonClass, Card, cn, EmptyState, Notice, Segmented, Spinner } from "../ui";
 import { QAList, STATUS as APPLY_STATUS } from "../apply/ApplicationsList";
 
-const SITE: Record<string, string> = { linkedin: "LinkedIn", telegram: "Telegram", naukri: "Naukri", indeed: "Indeed" };
+const SITE: Record<string, string> = {
+  linkedin: "LinkedIn", telegram: "Telegram", naukri: "Naukri", indeed: "Indeed",
+  foundit: "foundit", instahyre: "Instahyre", cutshort: "Cutshort", wellfound: "Wellfound", all: "all sites",
+};
+/** "All sites" searches: one event when a site starts and one when it's done. */
+type SiteEvent = JobEvent & { type: "site"; status: "start" | "done"; site: string; name: string; index?: number; total?: number;
+  collected?: number; stop_reason?: string; skipped?: boolean; run_id?: number | null };
 /** What a run collects: LinkedIn/Telegram contacts, Naukri/Indeed jobs with an email, or auto-apply applications. */
 type Unit = "contacts" | "jobs" | "applications";
 
@@ -39,6 +45,9 @@ function reasonText(summary: SummaryEvent, telegram: boolean, source: string, un
       ? "There are no more matching posts in your channels for these dates. A wider date range, more keywords or another channel may find more."
       : "LinkedIn has no more matching posts for these hashtags and dates. A wider date range or more role hashtags may find more.";
   }
+  if (summary.stop_reason.startsWith("searched every site")) {
+    return "Every site was searched and the total is still under your target. More keywords, more locations or a wider date range may find more.";
+  }
   if (summary.stop_reason.startsWith("safety limit")) return "Stopped after checking a lot of posts without reaching your target.";
   return summary.stop_reason;
 }
@@ -56,7 +65,8 @@ export function LiveFeed({
 }) {
   const [view, setView] = useState<"saved" | "skipped">("saved");
 
-  const { posts, logs, progress, summary, start } = useMemo(() => {
+  const { posts, logs, progress, summary, start, siteEvents } = useMemo(() => {
+    const siteEvents: SiteEvent[] = [];
     const posts: PostEvent[] = [];
     const logs: LogEvent[] = [];
     let progress: ProgressEvent | null = null;
@@ -68,8 +78,9 @@ export function LiveFeed({
       else if (e.type === "progress") progress = e as ProgressEvent;
       else if (e.type === "summary") summary = e as SummaryEvent;
       else if (e.type === "start") start = e;
+      else if (e.type === "site") siteEvents.push(e as SiteEvent);
     }
-    return { posts: posts.reverse(), logs, progress, summary, start };
+    return { posts: posts.reverse(), logs, progress, summary, start, siteEvents };
   }, [events]);
 
   if (!status) {
@@ -95,6 +106,8 @@ export function LiveFeed({
   const telegram = start?.source === "telegram";
   const pct = limit ? Math.min(100, Math.round((collected / limit) * 100)) : 0;
   const running = status === "running";
+  const currentSite = [...siteEvents].reverse().find((e) => e.status === "start");
+  const finishedSites = siteEvents.filter((e) => e.status === "done");
   const visible = view === "saved" ? saved : skipped;
   const lastLog = logs[logs.length - 1];
 
@@ -110,7 +123,9 @@ export function LiveFeed({
             {unit === "applications"
               ? running ? `Applying on ${SITE[source]}${start?.dry_run ? " (dry run)" : ""}` : status === "done" ? "Auto apply finished" : status === "stopped" ? "Auto apply stopped" : "Auto apply failed"
               : running
-                ? `Searching ${SITE[source] ?? "LinkedIn"}`
+                ? source === "all" && currentSite
+                  ? `Searching ${currentSite.name} (${currentSite.index} of ${currentSite.total})`
+                  : `Searching ${SITE[source] ?? "LinkedIn"}`
                 : status === "done" ? "Search finished" : status === "stopped" ? "Search stopped" : "Search failed"}
           </h2>
           {running && (
@@ -135,6 +150,16 @@ export function LiveFeed({
           </div>
         )}
         {running && lastLog && <p className="mt-2 truncate text-[13px] text-zinc-600">{lastLog.message}</p>}
+        {source === "all" && finishedSites.length > 0 && (
+          <ul className="mt-3 space-y-1 text-[13px] text-zinc-700">
+            {finishedSites.map((e) => (
+              <li key={e.seq}>
+                <span className="font-medium text-ink">{e.name}:</span>{" "}
+                {e.skipped ? <span className="text-amber-800">skipped ({e.stop_reason})</span> : <>{e.collected} found{e.stop_reason ? ` · ${e.stop_reason}` : ""}</>}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {summary && <SummaryBox summary={summary} telegram={telegram} source={source} unit={unit} />}
@@ -213,7 +238,17 @@ function SummaryBox({ summary, telegram, source, unit }: { summary: SummaryEvent
           <Link href="/apply?tab=applications" className={buttonClass("secondary", "sm")}>See all applications</Link>
         </div>
       )}
-      {summary.saved > 0 && unit !== "applications" && (
+      {unit !== "applications" && (summary.run_ids?.length ?? 0) > 1 && (
+        <div className="flex flex-wrap gap-2">
+          {(summary.sites ?? []).filter((x) => x.run_id && x.collected > 0).map((x) => (
+            <a key={x.run_id} href={`${API_URL}/api/contacts.xlsx?run_id=${x.run_id}`} className={buttonClass("secondary", "sm")}>
+              {x.name} contacts (Excel)
+            </a>
+          ))}
+          <Link href="/contacts" className={buttonClass("ghost", "sm")}>Open Contacts</Link>
+        </div>
+      )}
+      {summary.saved > 0 && unit !== "applications" && (summary.run_ids?.length ?? 0) <= 1 && (
         <div className="flex flex-wrap gap-2">
           <a href={`${API_URL}/api/contacts.xlsx?run_id=${summary.run_id}`} className={buttonClass("secondary", "sm")}>
             Download these contacts (Excel)
@@ -244,6 +279,7 @@ function SavedPost({ p }: { p: PostEvent }) {
           <span className="text-[15px] font-medium text-ink">{p.author || "Unknown poster"}</span>
         )}
         {p.posted && <span className="text-[13px] text-zinc-600">{p.posted.split("•")[0].trim()} ago</span>}
+        {p.site && <Badge dot={false}>{SITE[p.site] ?? p.site}</Badge>}
         {p.counted === false ? (
           <span title={p.note ?? undefined}><Badge>Already in your contacts</Badge></span>
         ) : (

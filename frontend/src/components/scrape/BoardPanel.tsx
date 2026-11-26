@@ -19,7 +19,7 @@ import { TagInput } from "./TagInput";
 // Naukri and Indeed: searched with your account for the site (Settings) or as a guest.
 // Only jobs whose description has an email are saved; the email goes to your contacts.
 
-export type Board = "naukri" | "indeed";
+export type Board = "naukri" | "indeed" | "foundit" | "instahyre" | "cutshort" | "wellfound";
 
 export type BoardFilters = {
   keywords: string[]; // job titles or skills; one search each
@@ -40,9 +40,13 @@ const DEFAULTS: BoardFilters = {
   ...DEFAULT_JOB_FILTERS,
 };
 
-export const BOARD: Record<Board, { name: string; browserHint: string }> = {
-  naukri: { name: "Naukri", browserHint: "Required. Naukri blocks hidden browsers." },
-  indeed: { name: "Indeed", browserHint: "Recommended. Lets you pass Indeed's human check if one appears." },
+export const BOARD: Record<Board, { name: string; browserHint: string; accounts?: boolean }> = {
+  naukri: { name: "Naukri", browserHint: "Required. Naukri blocks hidden browsers.", accounts: true },
+  indeed: { name: "Indeed", browserHint: "Recommended. Lets you pass Indeed's human check if one appears.", accounts: true },
+  foundit: { name: "foundit", browserHint: "Recommended." },
+  instahyre: { name: "Instahyre", browserHint: "Recommended." },
+  cutshort: { name: "Cutshort", browserHint: "Recommended." },
+  wellfound: { name: "Wellfound", browserHint: "Recommended. Lets you pass Wellfound's human check if one appears." },
 };
 
 const SUGGESTED = ["python developer", "react developer", "data analyst", "java developer", "devops engineer"];
@@ -115,11 +119,15 @@ export function BoardPanel({
 
   return (
     <div className="space-y-7">
-      <AccountLine
-        account={account}
-        site={site.name}
-        guestNote={board === "indeed" ? "Searching as a guest: Indeed shows about 15 jobs per search." : undefined}
-      />
+      {site.accounts ? (
+        <AccountLine
+          account={account}
+          site={site.name}
+          guestNote={board === "indeed" ? "Searching as a guest: Indeed shows about 15 jobs per search." : undefined}
+        />
+      ) : (
+        <p className="rounded-md border border-line bg-zinc-50 px-3 py-2.5 text-sm text-zinc-700">Public job listings. No account needed.</p>
+      )}
 
       <Step n={1} title="What jobs?">
         <Label htmlFor="board-keywords">Job titles or skills</Label>

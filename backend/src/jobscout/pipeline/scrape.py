@@ -57,6 +57,16 @@ def normalise_tags(tags: list[str]) -> list[str]:
     return list(out)
 
 
+def keywords_to_hashtags(keywords: list[str]) -> list[str]:
+    """Plain keywords as LinkedIn hashtags: "Node.js developer" -> "#nodejsdeveloper", "c++" -> "#c"."""
+    out: dict[str, None] = {}
+    for k in keywords:
+        tag = re.sub(r"[^a-z0-9]", "", (k or "").lower())
+        if tag:
+            out.setdefault("#" + tag, None)
+    return list(out)
+
+
 HIRING_TAG = "#hiring"  # always required: every saved post must be a hiring post
 # LinkedIn content search silently returns "No results found" once a query holds more than 6
 # hashtags (verified Nov 2026: #hiring + 5 role tags works, #hiring + 6 does not, each tag alone works).

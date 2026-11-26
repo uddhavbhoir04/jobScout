@@ -24,6 +24,9 @@ class Platform(str, enum.Enum):
     linkedin = "linkedin"
     indeed = "indeed"
     naukri = "naukri"
+    foundit = "foundit"
+    instahyre = "instahyre"
+    cutshort = "cutshort"
     wellfound = "wellfound"
     telegram = "telegram"  # public channel web previews (t.me/s/<channel>); no account needed
 

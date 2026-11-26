@@ -195,7 +195,8 @@ class ScrapeIn(BaseModel):
     account_ids: list[int] | None = None
     headless: bool = False
     # Telegram / job-board sources (ignored for LinkedIn). Naukri / Indeed use an account when one is connected.
-    source: Literal["linkedin", "telegram", "naukri", "indeed"] = "linkedin"
+    source: Literal["linkedin", "telegram", "naukri", "indeed", "foundit", "instahyre", "cutshort", "wellfound", "all"] = "linkedin"
+    sites: list[Literal["linkedin", "naukri", "indeed", "foundit", "instahyre", "cutshort", "wellfound", "telegram"]] | None = None  # "all": order
     keywords: list[str] = Field(default=[], max_length=30)
     channel_ids: list[int] | None = None
     exp_min: int | None = Field(default=None, ge=0, le=50)
@@ -221,7 +222,7 @@ def start_scrape(body: ScrapeIn, user: User = Me):
         if not [t for t in normalise_tags(body.tags) if t != HIRING_TAG]:
             raise HTTPException(422, "Add at least one role hashtag.")
         _check_server_capacity()
-    if body.source in ("naukri", "indeed"):
+    if body.source in BOARD_SOURCES or body.source == "all":
         from jobscout.pipeline.telegram import normalise_keywords
 
         if not normalise_keywords(body.keywords):
@@ -233,7 +234,9 @@ def start_scrape(body: ScrapeIn, user: User = Me):
         raise HTTPException(422, str(e))
     if body.source == "telegram":
         return _start_telegram_scrape(body, dr, user)
-    if body.source in ("naukri", "indeed"):
+    if body.source == "all":
+        return _start_chain_scrape(body, dr, user)
+    if body.source in BOARD_SOURCES:
         return _start_board_scrape(body, dr, user, Platform(body.source))
 
     def target(job: Job) -> None:
@@ -280,6 +283,37 @@ def _start_telegram_scrape(body: ScrapeIn, dr, user: User):
                   "collected": res.collected, "limit": body.limit, "stop_reason": res.stop_reason,
                   "skipped": res.skipped, "failed_accounts": res.failed_accounts,
                   "unprocessed_tags": [], "stopped": res.stopped})
+
+    return manager.start("scrape", body.model_dump(mode="json"), target, user_id=user.id).summary()
+
+
+BOARD_SOURCES = ("naukri", "indeed", "foundit", "instahyre", "cutshort", "wellfound")
+
+
+def _start_chain_scrape(body: ScrapeIn, dr, user: User):
+    """"All sites": LinkedIn, then the job boards, then Telegram, until the target is reached."""
+    from jobscout.pipeline.chain import DEFAULT_ORDER
+
+    sites = list(dict.fromkeys(body.sites or DEFAULT_ORDER))
+
+    def target(job: Job) -> None:
+        from jobscout.pipeline.chain import run_chain
+
+        job.emit({"type": "start", "source": "all", "unit": "contacts", "sites": sites, "limit": body.limit,
+                  "date_range": {"label": dr.label, "start": _iso(dr.start), "end": _iso(dr.end)}})
+
+        def progress(r):
+            job.emit({"type": "progress", "scanned": r.scanned, "saved": r.saved, "collected": r.collected,
+                      "limit": body.limit})
+
+        res = run_chain(user_id=user.id, keywords=body.keywords, date_range=dr, limit=body.limit, sites=sites,
+                        exp_min=body.exp_min, exp_max=body.exp_max, location=body.location, work_types=body.work_types,
+                        headless=body.headless, use_ai=user.is_paid, on_progress=progress, on_event=job.emit,
+                        should_stop=lambda: job.stop_requested)
+        job.emit({"type": "summary", "run_id": res.run_id, "run_ids": res.run_ids, "scanned": res.scanned,
+                  "saved": res.saved, "collected": res.collected, "limit": body.limit, "stop_reason": res.stop_reason,
+                  "skipped": res.skipped, "failed_accounts": res.failed_accounts, "unprocessed_tags": [],
+                  "stopped": res.stopped, "sites": [o.as_dict() for o in res.sites]})
 
     return manager.start("scrape", body.model_dump(mode="json"), target, user_id=user.id).summary()
 

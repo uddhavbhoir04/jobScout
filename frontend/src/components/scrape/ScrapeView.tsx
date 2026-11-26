@@ -8,11 +8,14 @@ import { Card, cn, ErrorNote, PageHeader, Skeleton } from "../ui";
 import { FilterPanel, type Filters } from "./FilterPanel";
 import { jobFilterParams } from "./JobFilters";
 import { LiveFeed } from "./LiveFeed";
+import { AllSitesPanel, type AllSitesFilters } from "./AllSitesPanel";
 import { BoardPanel, type Board, type BoardFilters } from "./BoardPanel";
 import { TelegramPanel, type TelegramFilters } from "./TelegramPanel";
 
-type Source = "linkedin" | "telegram" | Board;
-const SOURCE_IDS: Source[] = ["telegram", "linkedin", "naukri", "indeed"];
+type Source = "all" | "linkedin" | "telegram" | Board;
+const BOARDS: Board[] = ["naukri", "indeed", "foundit", "instahyre", "cutshort", "wellfound"];
+const SOURCE_IDS: Source[] = ["all", "telegram", "linkedin", ...BOARDS];
+const isBoard = (s: Source | null): s is Board => BOARDS.includes(s as Board);
 const asSource = (v: unknown): Source | null => (SOURCE_IDS.includes(v as Source) ? (v as Source) : null);
 const sourceKey = (userId: number) => `jobscout.source.user-${userId}`;
 
@@ -25,11 +28,16 @@ function loadSource(userId: number): Source | null {
   }
 }
 
-const SOURCES: { value: Source; title: string; body: string }[] = [
+const SOURCES: { value: Source; title: string; body: string; wide?: boolean }[] = [
+  { value: "all", title: "All sites", body: "LinkedIn first, then Naukri, Indeed and more job sites, until your target is reached.", wide: true },
   { value: "telegram", title: "Telegram", body: "Public job channels. No account needed." },
   { value: "linkedin", title: "LinkedIn", body: "Hiring posts by hashtag. Needs a connected account." },
-  { value: "naukri", title: "Naukri", body: "Job listings with a recruiter email. Account optional." },
-  { value: "indeed", title: "Indeed", body: "Job listings with a recruiter email. Account optional." },
+  { value: "naukri", title: "Naukri", body: "Listings with a recruiter email. Account optional." },
+  { value: "indeed", title: "Indeed", body: "Listings with a recruiter email. Account optional." },
+  { value: "cutshort", title: "Cutshort", body: "Tech jobs, with the recruiter's name. No account needed." },
+  { value: "wellfound", title: "Wellfound", body: "Startup jobs. No account needed." },
+  { value: "foundit", title: "foundit", body: "Monster India. Hides recruiter emails from guests." },
+  { value: "instahyre", title: "Instahyre", body: "Tech jobs; public pages list mostly older ones." },
 ];
 
 const dateParams = (f: { datePreset: string; dateFrom: string; dateTo: string }) => ({
@@ -114,6 +122,9 @@ export function ScrapeView() {
   const startTelegram = (f: TelegramFilters) =>
     launch({ source: "telegram", keywords: f.keywords, ...dateParams(f), limit: f.limit, ...jobFilterParams(f) });
 
+  const startAll = (f: AllSitesFilters) =>
+    launch({ source: "all", keywords: f.keywords, sites: f.sites, ...dateParams(f), limit: f.limit, headless: f.headless, ...jobFilterParams(f) });
+
   const startBoard = (board: Board, f: BoardFilters) =>
     launch({ source: board, keywords: f.keywords, ...dateParams(f), limit: f.limit, headless: f.headless, ...jobFilterParams(f) });
 
@@ -151,6 +162,7 @@ export function ScrapeView() {
                       "cursor-pointer rounded-md border p-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600",
                       on ? "border-brand-700 bg-brand-50" : "border-zinc-300 hover:bg-zinc-50",
                       running && "cursor-not-allowed opacity-60",
+                      s.wide && "col-span-2",
                     )}
                   >
                     <input type="radio" name="source" value={s.value} checked={on} disabled={running}
@@ -163,9 +175,12 @@ export function ScrapeView() {
             </div>
           </fieldset>
 
-          {source === null || (source === "linkedin" && accounts === null) ? (
+          {source === null || ((source === "linkedin" || source === "all") && accounts === null) ? (
             <Skeleton className="h-[480px]" />
-          ) : source === "naukri" || source === "indeed" ? (
+          ) : source === "all" ? (
+            <AllSitesPanel key={userId} userId={userId} accounts={accounts ?? []} running={running} starting={starting}
+              stopping={stopping} onStart={startAll} onStop={stop} />
+          ) : isBoard(source) ? (
             <BoardPanel key={`${source}-${userId}`} board={source} userId={userId} accounts={(accounts ?? []).filter((a) => a.platform === source)}
               running={running} starting={starting} stopping={stopping} onStart={(f) => startBoard(source, f)} onStop={stop} />
           ) : source === "telegram" ? (
