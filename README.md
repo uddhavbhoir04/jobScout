@@ -240,6 +240,19 @@ npm run dev
 After `git pull`, also run `python -m pip install -e ".[dev]"` and `jobscout db upgrade` in `backend/`, and
 `npm install` in `frontend/`. Restart a server after editing its `.env` file.
 
+### Keeping the database small
+
+On a small hosted plan (for example 1 GB), check usage and remove data jobscout doesn't need:
+
+```bash
+jobscout db size                      # space used, per table, against the plan (--limit-mb, default 1024)
+jobscout db cleanup                   # shows what would go and asks before deleting
+jobscout db cleanup --older-than 180  # also posts saved more than 180 days ago
+```
+
+Cleanup removes posts and contacts with no email or phone, searches that saved nothing, failed or dry-run
+auto-apply rows and expired logins. Contacts you've emailed (or drafted an email for) and their posts are always kept.
+
 ### Setup troubleshooting
 
 | Problem | Fix |
