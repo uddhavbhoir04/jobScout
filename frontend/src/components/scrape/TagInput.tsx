@@ -1,18 +1,9 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
-import { useState, type KeyboardEvent } from "react";
+import { Check, Copy, Plus, X } from "lucide-react";
+import { useRef, useState, type KeyboardEvent } from "react";
+import { formatTags, parseTags } from "@/lib/tags";
 import { cn } from "../ui";
-
-function normalise(raw: string, mode: "hashtag" | "keyword"): string[] {
-  // hashtags: split on spaces/commas and add "#"; keywords: split on commas only, so "machine learning" stays one
-  const parts = mode === "hashtag" ? raw.split(/[\s,]+/) : raw.split(/[,\n]+/);
-  return parts
-    // "×" / "✕": the remove buttons of chips copied from elsewhere (or from this box) come along when pasted
-    .map((t) => t.replace(/[×✕✖✗]/g, " ").trim().replace(/^#+/, "").replace(/\s+/g, " ").toLowerCase())
-    .filter(Boolean)
-    .map((t) => (mode === "hashtag" ? `#${t}` : t));
-}
 
 export function TagInput({
   id,
@@ -34,12 +25,51 @@ export function TagInput({
   describedBy?: string;
 }) {
   const [draft, setDraft] = useState("");
+  const [note, setNote] = useState("");
+  const [copied, setCopied] = useState(false);
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const noun = mode === "hashtag" ? "hashtag" : "keyword";
 
-  const add = (raw: string) => {
+  const say = (text: string) => {
+    setNote(text);
+    if (noteTimer.current) clearTimeout(noteTimer.current);
+    noteTimer.current = setTimeout(() => setNote(""), 4000);
+  };
+
+  /** Add the tags found in `raw`; returns [added, already there]. */
+  const add = (raw: string): [number, number] => {
     const next = [...value];
-    for (const t of normalise(raw, mode)) if (!next.includes(t)) next.push(t);
-    onChange(next);
+    let added = 0;
+    let dupes = 0;
+    for (const t of parseTags(raw, mode)) {
+      if (next.includes(t)) dupes++;
+      else {
+        next.push(t);
+        added++;
+      }
+    }
+    if (added) onChange(next);
     setDraft("");
+    return [added, dupes];
+  };
+
+  const paste = (text: string) => {
+    const [added, dupes] = add(`${draft} ${text}`);
+    if (!added && !dupes) say(`No ${noun}s found in what you pasted.`);
+    else {
+      say(
+        [added ? `Added ${added} ${noun}${added === 1 ? "" : "s"}` : "", dupes ? `${dupes} already there` : ""]
+          .filter(Boolean)
+          .join(", ") + ".",
+      );
+    }
+  };
+
+  const copyAll = () => {
+    navigator.clipboard?.writeText(formatTags(value, mode)).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
   };
 
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -85,14 +115,31 @@ export function TagInput({
           onKeyDown={onKey}
           onBlur={() => draft.trim() && add(draft)}
           onPaste={(e) => {
+            const text = e.clipboardData.getData("text");
+            // a single word typed by paste stays in the box like typing; anything bigger becomes tags now
+            if (!/[#＃,;\n|×]|\s\S/.test(text.trim())) return;
             e.preventDefault();
-            add(e.clipboardData.getData("text"));
+            paste(text);
           }}
-          placeholder={value.length ? "Add another" : placeholder}
+          placeholder={value.length ? "Add another, or paste a list" : placeholder}
           aria-describedby={describedBy}
           enterKeyHint="done"
           className="h-7 min-w-28 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-zinc-400"
         />
+      </div>
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+        <p aria-live="polite" className="text-[13px] text-zinc-600">{note}</p>
+        {value.length > 1 && (
+          <button
+            type="button"
+            onClick={copyAll}
+            className="inline-flex h-7 items-center gap-1 rounded px-1.5 text-[13px] font-medium text-zinc-600 hover:bg-zinc-100 hover:text-ink"
+            aria-label={copied ? `${noun}s copied` : `Copy all ${noun}s`}
+          >
+            {copied ? <Check className="h-3.5 w-3.5 text-brand-700" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
+            {copied ? "Copied" : "Copy all"}
+          </button>
+        )}
       </div>
       {!disabled && unused.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">

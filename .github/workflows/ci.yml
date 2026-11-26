@@ -62,4 +62,5 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck   # generates Next.js route types, then tsc
+      - run: npm test            # small unit tests (node --test)
       - run: npm run build
