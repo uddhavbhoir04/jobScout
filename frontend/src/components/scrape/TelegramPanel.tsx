@@ -1,10 +1,19 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import { api, timeAgo, type TelegramChannel } from "@/lib/api";
-import { Button, Card, CardHeader, cn, ErrorNote, Input, Label, Spinner } from "../ui";
-import { PRESET_LABELS } from "./FilterPanel";
-import { DEFAULT_JOB_FILTERS, experienceInvalid, JobFilterFields, type JobFilterValues } from "./JobFilters";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { api, type TelegramChannel } from "@/lib/api";
+import { cn, ErrorNote, Help, Label, Skeleton } from "../ui";
+import {
+  DateField,
+  DEFAULT_JOB_FILTERS,
+  experienceInvalid,
+  LimitField,
+  MoreFilters,
+  StartStop,
+  Step,
+  type JobFilterValues,
+} from "./JobFilters";
 import { TagInput } from "./TagInput";
 
 export type TelegramFilters = {
@@ -36,11 +45,16 @@ function loadFilters(userId: number): TelegramFilters {
   return DEFAULTS;
 }
 
-function qualityTone(pct: number | null) {
-  if (pct === null) return "text-zinc-500";
-  if (pct >= 40) return "text-brand-700";
-  if (pct >= 15) return "text-amber-700";
-  return "text-red-700";
+/** "42% have a contact" in a tone that says whether the channel is worth searching. */
+export function ChannelQuality({ c }: { c: TelegramChannel }) {
+  if (c.contact_pct === null) return <span className="text-zinc-600">Not checked yet</span>;
+  const tone = c.contact_pct >= 40 ? "text-brand-800" : c.contact_pct >= 15 ? "text-amber-800" : "text-red-700";
+  return (
+    <span className="text-zinc-600">
+      <span className={cn("font-medium", tone)}>{c.contact_pct}% of posts have a contact</span>
+      {c.posts_per_day ? ` · ${c.posts_per_day} posts a day` : ""}
+    </span>
+  );
 }
 
 export function TelegramPanel({
@@ -60,9 +74,6 @@ export function TelegramPanel({
 }) {
   const [f, setF] = useState<TelegramFilters>(() => loadFilters(userId));
   const [channels, setChannels] = useState<TelegramChannel[] | null>(null);
-  const [newChannel, setNewChannel] = useState("");
-  const [adding, setAdding] = useState(false);
-  const [checking, setChecking] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -77,205 +88,89 @@ export function TelegramPanel({
     api<TelegramChannel[]>("/api/telegram/channels").then(setChannels).catch((e) => setError(e.message));
   }, [running]);
 
-  const set = <K extends keyof TelegramFilters>(k: K, v: TelegramFilters[K]) => setF((p) => ({ ...p, [k]: v }));
-  const replace = (c: TelegramChannel) => setChannels((list) => (list ?? []).map((x) => (x.id === c.id ? c : x)));
-
-  const add = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!newChannel.trim()) return;
-    setError(null);
-    setAdding(true);
-    try {
-      const c = await api<TelegramChannel>("/api/telegram/channels", { method: "POST", body: JSON.stringify({ name: newChannel }) });
-      setChannels((list) => [...(list ?? []), c]);
-      setNewChannel("");
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setAdding(false);
-    }
-  };
+  const patch = (p: Partial<TelegramFilters>) => setF((prev) => ({ ...prev, ...p }));
 
   const toggle = async (c: TelegramChannel) => {
-    try {
-      replace(await api<TelegramChannel>(`/api/telegram/channels/${c.id}?active=${!c.active}`, { method: "PATCH" }));
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  };
-
-  const recheck = async (c: TelegramChannel) => {
     setError(null);
-    setChecking(c.id);
     try {
-      replace(await api<TelegramChannel>(`/api/telegram/channels/${c.id}/check`, { method: "POST" }));
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setChecking(null);
-    }
-  };
-
-  const remove = async (c: TelegramChannel) => {
-    if (!confirm(`Remove @${c.name}? Contacts already saved from it are kept.`)) return;
-    try {
-      await api(`/api/telegram/channels/${c.id}`, { method: "DELETE" });
-      setChannels((list) => (list ?? []).filter((x) => x.id !== c.id));
+      const updated = await api<TelegramChannel>(`/api/telegram/channels/${c.id}?active=${!c.active}`, { method: "PATCH" });
+      setChannels((list) => (list ?? []).map((x) => (x.id === c.id ? updated : x)));
     } catch (err) {
       setError((err as Error).message);
     }
   };
 
   const activeCount = channels?.filter((c) => c.active).length ?? 0;
-  const customInvalid = f.datePreset === "custom" && !f.dateFrom;
-  const canStart = activeCount > 0 && !experienceInvalid(f) && !customInvalid && !running && !starting;
+  const blocker =
+    channels !== null && activeCount === 0
+      ? "Tick at least one channel."
+      : f.datePreset === "custom" && !f.dateFrom
+        ? "Pick a start date."
+        : experienceInvalid(f)
+          ? "Fix the experience range under More filters."
+          : null;
 
   return (
-    <Card>
-      <CardHeader title="Search Telegram" subtitle="Public job channels. No Telegram account needed." />
-      <div className="space-y-5 px-5 py-5">
-        <div>
-          <Label hint="Post needs at least one">Keywords</Label>
-          <TagInput
-            mode="keyword"
-            value={f.keywords}
-            onChange={(v) => set("keywords", v)}
-            disabled={running}
-            suggestions={SUGGESTED}
-            placeholder="python, react, data analyst"
-            ariaLabel="Keywords"
-          />
-          {f.keywords.length === 0 && (
-            <p className="mt-1.5 text-xs text-zinc-500">No keywords: every job post with a contact is collected.</p>
-          )}
-        </div>
+    <div className="space-y-7">
+      <Step n={1} title="What jobs?">
+        <Label htmlFor="keywords" hint="Optional">Keywords</Label>
+        <TagInput
+          id="keywords"
+          mode="keyword"
+          value={f.keywords}
+          onChange={(keywords) => patch({ keywords })}
+          disabled={running}
+          suggestions={SUGGESTED}
+          placeholder="python, react, data analyst"
+          describedBy="keywords-help"
+        />
+        <Help id="keywords-help">
+          {f.keywords.length
+            ? "A post must mention at least one. Press Enter after each."
+            : "No keywords: every job post with a recruiter contact is collected."}
+        </Help>
 
-        <div>
-          <Label hint={channels ? `${activeCount} of ${channels.length} on` : undefined}>Channels</Label>
+        <div className="mt-5">
+          <div className="mb-1.5 flex items-baseline justify-between gap-3">
+            <span id="channels-label" className="text-sm font-medium text-zinc-800">Channels to search</span>
+            <Link href="/settings#telegram" className="text-[13px] font-medium text-brand-700 hover:underline">Add or remove</Link>
+          </div>
           {channels === null ? (
-            <div className="h-24 animate-pulse rounded-md bg-zinc-100" />
+            <Skeleton className="h-24" />
+          ) : channels.length === 0 ? (
+            <p className="rounded-md border border-dashed border-zinc-300 px-3 py-3 text-sm text-zinc-700">
+              No channels yet. <Link href="/settings#telegram" className="font-medium text-brand-700 hover:underline">Add one in Settings</Link>.
+            </p>
           ) : (
-            <ul className="divide-y divide-line rounded-md border border-line">
+            <ul aria-labelledby="channels-label" className="divide-y divide-line rounded-md border border-line">
               {channels.map((c) => (
-                <li key={c.id} className="flex items-start gap-2.5 px-2.5 py-2">
-                  <input
-                    type="checkbox"
-                    checked={c.active}
-                    disabled={running}
-                    onChange={() => toggle(c)}
-                    aria-label={`Search @${c.name}`}
-                    className="mt-1 h-3.5 w-3.5 accent-brand-700"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <a href={c.url} target="_blank" rel="noreferrer" className="block truncate font-mono text-[13px] text-ink underline-offset-4 hover:underline">
-                      @{c.name}
-                    </a>
-                    <p className="truncate text-xs text-zinc-500">
-                      {c.contact_pct === null ? (
-                        "Not checked yet"
-                      ) : (
-                        <>
-                          <span className={cn("font-medium", qualityTone(c.contact_pct))}>{c.contact_pct}% with contacts</span>
-                          {c.posts_per_day ? ` · ${c.posts_per_day}/day` : ""}
-                          {c.last_post_at ? ` · last post ${timeAgo(c.last_post_at)}` : ""}
-                        </>
-                      )}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-0.5">
-                    <button
-                      type="button"
-                      onClick={() => recheck(c)}
-                      disabled={checking !== null || running}
-                      className="rounded px-1.5 py-0.5 text-xs text-zinc-600 hover:bg-zinc-100 hover:text-ink disabled:opacity-50"
-                    >
-                      {checking === c.id ? <Spinner /> : "Check"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => remove(c)}
-                      disabled={running}
-                      aria-label={`Remove @${c.name}`}
-                      className="rounded px-1.5 py-0.5 text-xs text-red-700 hover:bg-red-50 disabled:opacity-50"
-                    >
-                      Remove
-                    </button>
-                  </div>
+                <li key={c.id}>
+                  <label className="flex cursor-pointer items-start gap-3 px-3 py-2.5 hover:bg-zinc-50">
+                    <input type="checkbox" checked={c.active} disabled={running} onChange={() => toggle(c)} className="mt-0.5 h-4 w-4 accent-brand-700" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium text-ink">{c.title || `@${c.name}`}</span>
+                      <span className="block text-[13px] leading-5"><ChannelQuality c={c} /></span>
+                    </span>
+                  </label>
                 </li>
               ))}
-              {channels.length === 0 && <li className="px-3 py-3 text-[13px] text-zinc-600">No channels. Add one below.</li>}
             </ul>
           )}
-          <form onSubmit={add} className="mt-2 flex gap-2">
-            <Input
-              value={newChannel}
-              onChange={(e) => setNewChannel(e.target.value)}
-              placeholder="@channel or t.me link"
-              aria-label="Add a Telegram channel"
-              disabled={adding || running}
-            />
-            <Button type="submit" disabled={adding || running || !newChannel.trim()}>
-              {adding ? <><Spinner /> Checking</> : "Add"}
-            </Button>
-          </form>
-          <p className="mt-1.5 text-xs leading-5 text-zinc-500">
-            Adding a channel reads its last ~60 posts and shows how many have a recruiter email or phone.
-          </p>
         </div>
+      </Step>
 
-        <div>
-          <Label>Date posted</Label>
-          <div className="grid grid-cols-3 gap-1.5">
-            {Object.entries(PRESET_LABELS).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                disabled={running}
-                onClick={() => set("datePreset", key)}
-                className={cn(
-                  "h-8 rounded-md border text-[13px] transition-colors disabled:opacity-60",
-                  f.datePreset === key
-                    ? "border-brand-600 bg-brand-50 font-medium text-brand-800"
-                    : "border-line bg-surface text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {f.datePreset === "custom" && (
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <Input type="date" aria-label="From" value={f.dateFrom} disabled={running} onChange={(e) => set("dateFrom", e.target.value)} />
-              <Input type="date" aria-label="To" value={f.dateTo} disabled={running} onChange={(e) => set("dateTo", e.target.value)} />
-            </div>
-          )}
-        </div>
+      <Step n={2} title="Posted when?">
+        <DateField value={f} onChange={patch} disabled={running} />
+      </Step>
 
-        <JobFilterFields value={f} onChange={(patch) => setF((p) => ({ ...p, ...patch }))} disabled={running} />
+      <MoreFilters value={f} onChange={patch} disabled={running} />
 
-        <div>
-          <Label hint="Up to 100">Contacts to collect</Label>
-          <div className="flex items-center gap-3">
-            <input type="range" min={1} max={100} value={f.limit} disabled={running} aria-label="Contacts to collect"
-              onChange={(e) => set("limit", Number(e.target.value))} className="flex-1 accent-brand-700" />
-            <Input type="number" min={1} max={100} value={f.limit} disabled={running} aria-label="Contacts to collect (number)"
-              onChange={(e) => set("limit", Math.max(1, Math.min(100, Number(e.target.value) || 1)))} className="w-16 text-center" />
-          </div>
-        </div>
+      <Step n={3} title="How many contacts?">
+        <LimitField value={f.limit} onChange={(limit) => patch({ limit })} disabled={running} />
+      </Step>
 
-        <ErrorNote message={error} />
-
-        {running ? (
-          <Button variant="danger" className="w-full" onClick={onStop} disabled={stopping}>
-            {stopping ? <><Spinner /> Stopping…</> : "Stop search"}
-          </Button>
-        ) : (
-          <Button variant="primary" className="w-full" disabled={!canStart} onClick={() => onStart(f)}>
-            {starting ? <><Spinner className="border-white/40 border-t-white" /> Starting…</> : "Start search"}
-          </Button>
-        )}
-        {activeCount === 0 && channels !== null && <p className="text-xs text-amber-700">Turn on at least one channel.</p>}
-      </div>
-    </Card>
+      <ErrorNote message={error} />
+      <StartStop running={running} starting={starting} stopping={stopping} blocker={blocker} onStart={() => onStart(f)} onStop={onStop} />
+    </div>
   );
 }

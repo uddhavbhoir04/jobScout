@@ -83,3 +83,11 @@ def test_cv_upload_for_auto_apply(client, tmp_path, monkeypatch):
     assert s["resume_filename"] == "Jane CV.docx" and s["resume_chars"] > 20
     assert c.get("/api/apply/settings").json()["resume_filename"] == "Jane CV.docx"
     assert c.post("/api/apply/resume", json={"filename": "cv.exe", "content_base64": "eA=="}).status_code == 422
+
+
+def test_all_sites_search_checks(client):
+    c = client("chain@x.io")
+    r = c.post("/api/scrape", json={"source": "all", "keywords": []})
+    assert r.status_code == 422 and "job title or skill" in r.json()["detail"]
+    assert c.post("/api/scrape", json={"source": "all", "keywords": ["python"], "sites": ["myspace"]}).status_code == 422
+    assert c.post("/api/scrape", json={"source": "wellfound", "keywords": []}).status_code == 422

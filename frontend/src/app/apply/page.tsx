@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, type Account, type AccountSite, type ApplySettings, type JobSummary } from "@/lib/api";
 import { useJobStream } from "@/lib/useJobStream";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { ErrorNote, PageHeader, Segmented } from "@/components/ui";
+import { Card, ErrorNote, PageHeader, Segmented } from "@/components/ui";
 import { AnswersCard } from "@/components/apply/AnswersCard";
 import { ApplicationsList } from "@/components/apply/ApplicationsList";
 import { ApplyPanel, type ApplyFilters } from "@/components/apply/ApplyPanel";
@@ -16,7 +16,12 @@ const SITES: AccountSite[] = ["linkedin", "naukri", "indeed"];
 
 export default function ApplyPage() {
   const { user } = useAuth();
-  const [tab, setTab] = useState<Tab>("run");
+  // the live feed links here with ?tab=applications
+  const [tab, setTab] = useState<Tab>(() => {
+    if (typeof window === "undefined") return "run";
+    const t = new URLSearchParams(window.location.search).get("tab");
+    return t === "answers" || t === "applications" ? t : "run";
+  });
   const [site, setSite] = useState<AccountSite>("linkedin");
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [settings, setSettings] = useState<ApplySettings | null>(null);
@@ -106,6 +111,7 @@ export default function ApplyPage() {
 
       <div className="mb-5">
         <Segmented<Tab>
+          label="Auto apply section"
           value={tab}
           onChange={setTab}
           options={[
@@ -117,9 +123,10 @@ export default function ApplyPage() {
       </div>
 
       {tab === "run" && (
-        <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
-          <div className="space-y-3 lg:sticky lg:top-6 lg:self-start">
+        <div className="grid items-start gap-6 lg:grid-cols-[400px_minmax(0,1fr)]">
+          <Card className="space-y-5 p-5">
             <Segmented<AccountSite>
+              label="Site to apply on"
               value={site}
               onChange={(s) => !running && setSite(s)}
               options={[
@@ -142,8 +149,8 @@ export default function ApplyPage() {
               onStart={start}
               onStop={stop}
             />
-          </div>
-          <LiveFeed events={events} status={status} />
+          </Card>
+          <LiveFeed events={events} status={status} onStop={stop} stopping={stopRequested && running} />
         </div>
       )}
 

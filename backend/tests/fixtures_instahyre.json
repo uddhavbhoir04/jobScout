@@ -1,0 +1,51 @@
+{
+ "cards": [
+  {
+   "href": "https://www.instahyre.com/job-422869-python-developer-at-unionsys-technologies-bangalore-gurgaon-pune/",
+   "text": "UnionSys Technologies - Python Developer\nBangalore, Gurgaon, Pune\nFounded in 2008\n50-200 employees\nView job »\nUnionSys Technologies provides software development services and solutions across various "
+  },
+  {
+   "href": "https://www.instahyre.com/job-414097-python-developer-at-infosys-4-bangalore-noida-pune/",
+   "text": "Infosys - Python Developer \nBangalore, Noida, Pune\nFounded in 1981\n1000+ employees\nView job »\nInfosys provides digital services and consulting, helping businesses modernize their systems using cloud a"
+  },
+  {
+   "href": "https://www.instahyre.com/job-432694-python-developer-at-samsung-pune/",
+   "text": "Samsung - Python Developer\nPune\nFounded in 1973\n200-500 employees\nView job »\nSamsung Electro-Mechanics develops and manufactures electronic components, including chip parts, camera modules, communicat"
+  },
+  {
+   "href": "https://www.instahyre.com/job-453762-python-developer-at-persistent-systems-pune/",
+   "text": "Persistent Systems - Python Developer\nPune\nFounded in 1990\n1000+ employees\nView job »\nPersistent Systems provides digital engineering and technology modernization services to businesses, including ban"
+  }
+ ],
+ "job_ld": {
+  "@context": "https://schema.org",
+  "@type": "JobPosting",
+  "employmentType": "FULL_TIME",
+  "identifier": {
+   "@type": "PropertyValue",
+   "name": "UnionSys Technologies",
+   "value": "job-422869-python-developer-at-unionsys-technologies-bangalore-gurgaon-pune"
+  },
+  "jobLocation": [
+   {
+    "@type": "Place",
+    "address": {
+     "@type": "PostalAddress",
+     "addressRegion": "Karnataka",
+     "addressLocality": "Bangalore",
+     "addressCountry": "India",
+     "streetAddress": "Bangalore"
+    }
+   }
+  ],
+  "title": "Python Developer",
+  "description": "<html><body><p><strong>Requirements: </strong></p><ul><li>Advanced Python proficiency with strong command of both functional and object-oriented (OOP) programming paradigms.</li><li>Demonstrated experience building production-grade applications with an emphasis on scalability, maintainability, and performance.</li><li>Strong expertise in concurrency and parallelism, including: Multithreading and multiprocessing, Synchronous and asynchronous programming (e. g., async/await), Designing for throughput, latency, and safe shared-state handling.</li><li>Proven experience integrating with external systems via application interfaces, including: Building and consuming RESTful APIs, Authentication/authorization patterns (e. g., API keys and OAuth where applicable), and Reliable integration patterns (timeouts, retries, idempotency, and error handling).</li><li>Strong SQL skills, including the ability to write efficient, complex queries (joins, aggregations, window functions) and optimize performance where needed.</li><li>Knowledge of Apache Spark and distributed data processing concepts or supporting Spark applications (e. g., Spark SQL, DataFrames, performance tuning basics, partitioning/shuffles).</li></ul></body></html>",
+  "hiringOrganization": {
+   "@type": "Organization",
+   "name": "UnionSys Technologies",
+   "logo": "https://media.instahyre.com/images/profile/base/employer/16295/945ce37f24/0.webp",
+   "sameAs": "http://www.unionsystechnologies.com"
+  },
+  "datePosted": "2026-05-04"
+ }
+}

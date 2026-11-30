@@ -34,8 +34,17 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // dev-only badge: keep it off the account area in the bottom-left of the sidebar
+  devIndicators: { position: "bottom-right" },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
+  },
+  // pages renamed in the redesign; keep old bookmarks working
+  async redirects() {
+    return [
+      { source: "/data", destination: "/contacts", permanent: false },
+      { source: "/accounts", destination: "/settings", permanent: false },
+    ];
   },
   cacheComponents: true,
   partialPrefetching: true,

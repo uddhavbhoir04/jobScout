@@ -1,5 +1,5 @@
-import { ScrapeView } from "@/components/scrape/ScrapeView";
+import { HomeView } from "@/components/home/HomeView";
 
 export default function Home() {
-  return <ScrapeView />;
+  return <HomeView />;
 }

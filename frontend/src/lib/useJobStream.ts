@@ -64,6 +64,7 @@ export function useJobStream(jobId: string | null) {
   }, [jobId]);
 
   if (!jobId) return { events: [] as JobEvent[], status: null };
-  if (state.jobId !== jobId) return { events: [] as JobEvent[], status: "running" as JobStatus };
+  // status stays unknown (null) until the first event, so a finished job never flashes as "running" on page load
+  if (state.jobId !== jobId) return { events: [] as JobEvent[], status: null };
   return { events: state.events, status: state.status ?? ("running" as JobStatus) };
 }

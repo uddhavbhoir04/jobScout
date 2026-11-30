@@ -3,68 +3,69 @@
 /*
   jobscout design tokens
   ----------------------
-  Neutrals: warm paper greys (replace Tailwind's cool zinc scale everywhere it is used).
-  Brand:    deep forest green, used sparingly for primary actions, focus and "saved" states.
-  Status:   muted green / ochre / brick / slate; never saturated.
-  Shape:    6px controls, 8px surfaces, hairline borders, shadows only for floating layers.
+  Neutrals: cool greys (Tailwind's zinc names are remapped so every component uses this scale).
+  Accent:   deep teal-green, only for primary actions, focus, selection and progress.
+  Status:   muted green / ochre / brick / slate; never saturated or neon.
+  Shape:    6px controls, 8px surfaces, hairline borders, shadow only on floating layers.
 */
 @theme {
   --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
 
-  /* neutrals */
-  --color-zinc-50: #f8f7f4;
-  --color-zinc-100: #f0eee9;
-  --color-zinc-200: #e4e1d9;
-  --color-zinc-300: #d0ccc2;
-  --color-zinc-400: #a4a097;
-  --color-zinc-500: #6c685f; /* >= 4.5:1 on canvas and white */
-  --color-zinc-600: #5d5a52;
-  --color-zinc-700: #46433d;
-  --color-zinc-800: #2f2d29;
-  --color-zinc-900: #1f1e1b;
-  --color-zinc-950: #141311;
+  /* neutrals (cool) */
+  --color-zinc-50: #f7f8f9;
+  --color-zinc-100: #eef0f2;
+  --color-zinc-200: #e1e4e8;
+  --color-zinc-300: #cdd1d6;
+  --color-zinc-400: #9ba1a9;
+  --color-zinc-500: #5f656e; /* >= 4.5:1 on white and on canvas */
+  --color-zinc-600: #4b5058;
+  --color-zinc-700: #3a3e45;
+  --color-zinc-800: #272a2f;
+  --color-zinc-900: #16181b;
+  --color-zinc-950: #0e0f11;
 
-  /* brand: forest */
-  --color-brand-50: #eef4f1;
-  --color-brand-100: #d9e7e0;
-  --color-brand-200: #b3cfc1;
-  --color-brand-500: #3f7a62;
-  --color-brand-600: #2f6650;
-  --color-brand-700: #255442;
-  --color-brand-800: #1d4335;
-  --color-brand-900: #163428;
+  /* accent: deep teal-green */
+  --color-brand-50: #ecf5f2;
+  --color-brand-100: #d3e8e1;
+  --color-brand-200: #a9d1c4;
+  --color-brand-500: #2f8a72;
+  --color-brand-600: #247a63;
+  --color-brand-700: #1f6f5c;
+  --color-brand-800: #18584a;
+  --color-brand-900: #12443a;
 
-  /* status (map Tailwind's names to muted tones) */
-  --color-emerald-50: #eef4f1;
-  --color-emerald-600: #2f6650;
-  --color-emerald-700: #255442;
-  --color-emerald-800: #1d4335;
-  --color-amber-50: #faf3e3;
+  /* status (Tailwind names mapped to muted tones) */
+  --color-emerald-50: #ecf5f2;
+  --color-emerald-600: #247a63;
+  --color-emerald-700: #1f6f5c;
+  --color-emerald-800: #18584a;
+  --color-amber-50: #fbf4e4;
+  --color-amber-200: #ecd6a6;
   --color-amber-600: #a26f12;
   --color-amber-700: #8a5d0e;
   --color-amber-800: #6f4a0b;
-  --color-red-50: #fbedea;
-  --color-red-200: #efc9c1;
-  --color-red-600: #a8402f;
-  --color-red-700: #923626;
-  --color-red-800: #772b1e;
-  --color-sky-50: #edf2f7;
+  --color-red-50: #fbeeec;
+  --color-red-200: #efcac3;
+  --color-red-600: #b0412f;
+  --color-red-700: #973727;
+  --color-red-800: #7a2c1f;
+  --color-sky-50: #edf2f8;
   --color-sky-600: #3d5f84;
   --color-sky-800: #2b4560;
 
   /* surfaces */
-  --color-canvas: #f6f5f1;
+  --color-canvas: #f4f5f6;
   --color-surface: #ffffff;
-  --color-line: #e4e1d9;
-  --color-ink: #1f1e1b;
+  --color-line: #e1e4e8;
+  --color-ink: #16181b;
 
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-xl: 10px;
 
-  --shadow-pop: 0 1px 2px rgb(31 30 27 / 0.06), 0 8px 24px -6px rgb(31 30 27 / 0.12);
+  --shadow-pop: 0 1px 2px rgb(22 24 27 / 0.06), 0 10px 28px -8px rgb(22 24 27 / 0.18);
 }
 
 :root {
@@ -76,7 +77,6 @@ body {
   background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  font-feature-settings: "ss01" on;
 }
 
 ::selection {
@@ -84,15 +84,43 @@ body {
   color: var(--color-ink);
 }
 
-/* tabular numbers everywhere numbers are compared */
+button,
+summary,
+[role="tab"],
+label[for],
+input[type="checkbox"],
+input[type="radio"] {
+  touch-action: manipulation;
+}
+
+button:not(:disabled),
+summary {
+  cursor: pointer;
+}
+
+/* one focus style for every control */
+:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* long emails / URLs wrap instead of overflowing on phones */
+.wrap-anywhere {
+  overflow-wrap: anywhere;
 }
 
 @keyframes feed-in {
   from {
     opacity: 0;
-    transform: translateY(-3px);
+    transform: translateY(-4px);
   }
   to {
     opacity: 1;
@@ -101,14 +129,17 @@ body {
 }
 
 .feed-in {
-  animation: feed-in 200ms ease-out;
+  animation: feed-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .feed-in {
     animation: none;
   }
-  * {
+  /* spinners keep turning: they are status, not decoration */
+  *,
+  *::before,
+  *::after {
     transition-duration: 0ms !important;
   }
 }

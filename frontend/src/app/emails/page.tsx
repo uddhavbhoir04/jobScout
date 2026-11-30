@@ -1,13 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { api, type EmailSettings, type EmailStats } from "@/lib/api";
+import { Lock } from "lucide-react";
 import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { buttonClass, Card, ErrorNote, PageHeader, StatRow } from "@/components/ui";
 import { OutreachPanel } from "@/components/email/OutreachPanel";
-import { ProfileCard } from "@/components/email/ProfileCard";
-import { SenderCard } from "@/components/email/SenderCard";
+import { buttonClass, Card, EmptyState, ErrorNote, Notice, PageHeader, Skeleton } from "@/components/ui";
+import { api, type EmailSettings, type EmailStats } from "@/lib/api";
 
 export default function EmailsPage() {
   const { user } = useAuth();
@@ -17,24 +16,22 @@ export default function EmailsPage() {
 
 function PaidOnly() {
   return (
-    <div className="mx-auto max-w-lg pt-10">
-      <Card className="px-6 py-8 text-center">
-        <span className="inline-block rounded bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-zinc-600">
-          Paid feature
-        </span>
-        <h1 className="mt-3 text-lg font-semibold tracking-[-0.01em] text-ink">Email outreach is on the paid plan</h1>
-        <p className="mt-2 text-sm leading-6 text-zinc-500">
-          Writing a personal email for every recruiter uses paid AI and email services, so it&apos;s available to paid
-          accounts. Scraping posts and collecting recruiter emails and phone numbers stay free.
-        </p>
-        <div className="mt-5 flex justify-center gap-2">
-          <Link href="/data" className={buttonClass("secondary")}>
-            View your contacts
-          </Link>
-          <Link href="/" className={buttonClass("primary")}>
-            Go to Scrape
-          </Link>
-        </div>
+    <div>
+      <PageHeader title="Emails" />
+      <Card>
+        <EmptyState
+          icon={Lock}
+          title="Emails are on the paid plan"
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Link href="/contacts" className={buttonClass("secondary")}>See your contacts</Link>
+              <Link href="/search" className={buttonClass("primary")}>Find leads</Link>
+            </div>
+          }
+        >
+          Writing a personal email for every recruiter uses paid AI and email services. Searching and downloading contacts
+          stay free, so you can still email them yourself.
+        </EmptyState>
       </Card>
     </div>
   );
@@ -54,35 +51,28 @@ function EmailsContent() {
     refreshStats();
   }, [refreshStats]);
 
+  const noProfile = settings && !settings.resume_filename && !settings.profile_text.trim();
+
   return (
     <div className="space-y-5">
       <PageHeader
         title="Emails"
-        description="Write a short, honest email to each recruiter from your resume, review it, then send it from your own Gmail."
+        description="jobscout writes a short, honest email to each recruiter from your resume. Read each one, change anything you like, then send it from your Gmail."
       />
-      {stats && (
-        <StatRow
-          items={[
-            { label: "Needs draft", value: stats.pending },
-            { label: "Ready to send", value: stats.drafted },
-            { label: "Sent", value: stats.sent, accent: true },
-            { label: "Failed", value: stats.failed },
-            { label: "Sent today", value: `${stats.sent_today} / ${stats.daily_cap}` },
-          ]}
-        />
-      )}
-
       <ErrorNote message={error} />
 
-      {settings && (
-        <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
-          <div className="space-y-5">
-            <SenderCard settings={settings} onChange={setSettings} />
-            <ProfileCard settings={settings} onChange={setSettings} />
-          </div>
-          <OutreachPanel connected={settings.connected} stats={stats} refreshStats={refreshStats} />
-        </div>
+      {settings && !settings.connected && (
+        <Notice tone="warning" action={<Link href="/settings#gmail" className={buttonClass("secondary", "sm")}>Connect Gmail</Link>}>
+          Connect your Gmail to send. You can already write and edit drafts.
+        </Notice>
       )}
+      {noProfile && (
+        <Notice tone="warning" action={<Link href="/settings#resume" className={buttonClass("secondary", "sm")}>Add resume</Link>}>
+          Add your resume first, so each email is about your real experience instead of a generic template.
+        </Notice>
+      )}
+
+      {settings ? <OutreachPanel connected={settings.connected} stats={stats} refreshStats={refreshStats} /> : !error && <Skeleton className="h-96" />}
     </div>
   );
 }

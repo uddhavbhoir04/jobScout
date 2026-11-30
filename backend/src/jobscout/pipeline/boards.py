@@ -28,15 +28,17 @@ from jobscout.security.crypto import decrypt
 
 log = logging.getLogger(__name__)
 
-BOARDS = (Platform.naukri, Platform.indeed)
+BOARDS = (Platform.naukri, Platform.indeed, Platform.foundit, Platform.instahyre, Platform.cutshort, Platform.wellfound)
 # The job boards' own addresses (support, alerts) are not a recruiter to email.
-BOARD_EMAIL_DOMAINS = ("naukri.com", "indeed.com", "infoedge.com")
+BOARD_EMAIL_DOMAINS = ("naukri.com", "indeed.com", "infoedge.com", "foundit.in", "monsterindia.com",
+                       "instahyre.com", "cutshort.io", "wellfound.com", "angel.co")
 
 
 def recruiter_emails(text: str) -> list[str]:
     return [e for e in find_emails(text)
             if not any(e.endswith("@" + d) or e.endswith("." + d) for d in BOARD_EMAIL_DOMAINS)]
-SITE_NAME = {Platform.naukri: "Naukri", Platform.indeed: "Indeed"}
+SITE_NAME = {Platform.naukri: "Naukri", Platform.indeed: "Indeed", Platform.foundit: "foundit",
+             Platform.instahyre: "Instahyre", Platform.cutshort: "Cutshort", Platform.wellfound: "Wellfound"}
 
 
 @dataclass(frozen=True)
@@ -118,7 +120,8 @@ class BoardFilters:
     def description_reason(self, job: JobListing) -> str | None:
         """Checks the search results couldn't answer (no experience / work mode field), on the full text."""
         text = listing_header(job) + "\n\n" + job.description
-        if not job.experience and not experience_ok(text, self.exp_min, self.exp_max):
+        # always re-checked: some boards (Instahyre) only show the experience on the job page
+        if not experience_ok(text, self.exp_min, self.exp_max):
             return "experience outside your range"
         if not work_type_ok(listing_header(job) if job.work_mode else text, self.work_types):
             return "work type doesn't match"
@@ -209,7 +212,11 @@ def run_board_scrape(
             skip(job, "already in database")
             return
 
+        undated = job.posted_at is None
         job.description = scraper.fetch_description(job) or job.description
+        if undated and job.posted_at is not None and not in_range(job.posted_at):  # date only on the job page
+            skip(job, "outside date range")
+            return
         if reason := filters.description_reason(job):
             skip(job, reason)
             return

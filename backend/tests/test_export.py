@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from jobscout.extract.rules import find_company, find_title
 
-FIXTURES = json.loads((Path(__file__).parent / "fixtures_linkedin_posts.json").read_text())
+FIXTURES = json.loads((Path(__file__).parent / "fixtures_linkedin_posts.json").read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("text, title, company", [

@@ -39,6 +39,7 @@ export function ApplicationsList({ refreshKey, onError }: { refreshKey: number; 
   return (
     <div className="space-y-3">
       <Segmented<Filter>
+        label="Which applications to show"
         value={filter}
         onChange={setFilter}
         options={[

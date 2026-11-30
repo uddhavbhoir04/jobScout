@@ -1,11 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Account, AccountSite } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, cn, Input, Label, Notice, Spinner } from "../ui";
-import { PRESET_LABELS } from "../scrape/FilterPanel";
-import { DEFAULT_JOB_FILTERS, experienceInvalid, JobFilterFields, type JobFilterValues } from "../scrape/JobFilters";
+import { Help, Label, Notice } from "../ui";
+import { AccountLine } from "../scrape/BoardPanel";
+import {
+  DateField,
+  DEFAULT_JOB_FILTERS,
+  experienceInvalid,
+  LimitField,
+  MoreFilters,
+  StartStop,
+  Step,
+  type JobFilterValues,
+} from "../scrape/JobFilters";
 import { TagInput } from "../scrape/TagInput";
 
 // One auto-apply run: a site's Easy Apply jobs matching these filters, applied to with the user's account.
@@ -32,11 +40,6 @@ const DEFAULTS: ApplyFilters = {
 };
 
 export const SITE_NAME: Record<AccountSite, string> = { linkedin: "LinkedIn", naukri: "Naukri", indeed: "Indeed" };
-const EASY_APPLY: Record<AccountSite, string> = {
-  linkedin: "Easy Apply jobs",
-  naukri: "jobs that apply on Naukri (not on a company site)",
-  indeed: "“Easily apply” jobs",
-};
 const DRY_RUN_HINT: Record<AccountSite, string> = {
   linkedin: "Fills every form step but doesn't click Submit. A screenshot of the last step is saved.",
   naukri: "Opens each job and stops before Apply (Naukri applies as soon as you click).",
@@ -89,127 +92,96 @@ export function ApplyPanel({
     } catch {}
   }, [f, userId, site]);
 
-  const set = <K extends keyof ApplyFilters>(k: K, v: ApplyFilters[K]) => setF((p) => ({ ...p, [k]: v }));
+  const patch = (p: Partial<ApplyFilters>) => setF((prev) => ({ ...prev, ...p }));
   const maxSend = f.dryRun ? 50 : Math.max(0, Math.min(50, capLeft));
-  const customInvalid = f.datePreset === "custom" && !f.dateFrom;
-  const canStart =
-    !!account && f.keywords.length > 0 && !experienceInvalid(f) && !customInvalid && maxSend > 0 && !running && !starting;
+  const blocker = !account
+    ? `Connect your ${name} account in Settings first: applying needs you to be logged in.`
+    : f.keywords.length === 0
+      ? "Add at least one job title or skill."
+      : !f.dryRun && maxSend <= 0
+        ? `Today's ${name} limit is used up. Raise it under Answers & limits, or try tomorrow.`
+        : f.datePreset === "custom" && !f.dateFrom
+          ? "Pick a start date."
+          : experienceInvalid(f)
+            ? "Fix the experience range under More filters."
+            : null;
 
   return (
-    <Card>
-      <CardHeader title={`Apply on ${name}`} subtitle={`Searches ${EASY_APPLY[site]} and applies with your account.`} />
-      <div className="space-y-5 px-5 py-5">
-        {account ? (
-          <div className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-zinc-50/60 px-3 py-2.5 text-[13px]">
-            <span className="text-zinc-600">Applying as</span>
-            <span className="truncate font-medium text-ink">{account.email}</span>
-            {account.last_status === "ok" ? <Badge tone="green">Logged in</Badge> : <Badge tone="amber">Needs login</Badge>}
-            <Link href="/accounts" className="ml-auto text-xs text-brand-700 underline-offset-4 hover:underline">Manage</Link>
-          </div>
-        ) : (
-          <Notice tone="warning">
-            Applying needs your {name} account.{" "}
-            <Link href="/accounts" className="font-medium underline underline-offset-4">Connect it on Accounts</Link>.
-          </Notice>
-        )}
+    <div className="space-y-7">
+      <AccountLine account={account} site={name} guestNote={`Applying needs your ${name} account.`} />
 
-        <div>
-          <Label hint="One search each">Job titles or skills</Label>
-          <TagInput
-            mode="keyword"
-            value={f.keywords}
-            onChange={(v) => set("keywords", v)}
-            disabled={running}
-            suggestions={SUGGESTED}
-            placeholder="python developer, data analyst"
-            ariaLabel="Job titles or skills"
-          />
-        </div>
+      <Step n={1} title="What jobs?">
+        <Label htmlFor="apply-keywords">Job titles or skills</Label>
+        <TagInput
+          id="apply-keywords"
+          mode="keyword"
+          value={f.keywords}
+          onChange={(keywords) => patch({ keywords })}
+          disabled={running}
+          suggestions={SUGGESTED}
+          placeholder="python developer, data analyst"
+          describedBy="apply-keywords-help"
+        />
+        <Help id="apply-keywords-help">One search each, Easy Apply jobs only. Press Enter after each.</Help>
+      </Step>
 
-        <div>
-          <Label>Date posted</Label>
-          <div className="grid grid-cols-3 gap-1.5">
-            {Object.entries(PRESET_LABELS).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                disabled={running}
-                onClick={() => set("datePreset", key)}
-                className={cn(
-                  "h-8 rounded-md border text-[13px] transition-colors disabled:opacity-60",
-                  f.datePreset === key
-                    ? "border-brand-600 bg-brand-50 font-medium text-brand-800"
-                    : "border-line bg-surface text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {f.datePreset === "custom" && (
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <Input type="date" aria-label="From" value={f.dateFrom} disabled={running} onChange={(e) => set("dateFrom", e.target.value)} />
-              <Input type="date" aria-label="To" value={f.dateTo} disabled={running} onChange={(e) => set("dateTo", e.target.value)} />
-            </div>
-          )}
-        </div>
+      <Step n={2} title="Posted when?">
+        <DateField value={f} onChange={patch} disabled={running} />
+      </Step>
 
-        <JobFilterFields value={f} onChange={(patch) => setF((p) => ({ ...p, ...patch }))} disabled={running} />
-
-        <div>
-          <Label hint={f.dryRun ? "Up to 50" : `${capLeft} of ${dailyCap} left today`}>Applications to send</Label>
-          <Input
-            type="number"
-            min={1}
-            max={Math.max(1, maxSend)}
-            value={f.limit}
-            disabled={running}
-            aria-label="Applications to send"
-            onChange={(e) => set("limit", Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
-            className="w-24"
-          />
-          {!f.dryRun && capLeft <= 0 && (
-            <p className="mt-1.5 text-xs text-amber-700">Today&apos;s {name} limit is used up. Raise it under Answers &amp; limits, or try tomorrow.</p>
-          )}
-        </div>
-
-        <div className="space-y-3">
-          <label className="flex cursor-pointer items-start gap-2.5">
-            <input type="checkbox" checked={f.dryRun} disabled={running} onChange={(e) => set("dryRun", e.target.checked)}
-              className="mt-0.5 h-3.5 w-3.5 accent-brand-700" />
+      <MoreFilters
+        value={f}
+        onChange={patch}
+        disabled={running}
+        extra={
+          <label className="flex cursor-pointer items-start gap-3">
+            <input type="checkbox" checked={!f.headless} disabled={running} onChange={(e) => patch({ headless: !e.target.checked })}
+              className="mt-0.5 h-4 w-4 accent-brand-700" />
             <span>
-              <span className="block text-sm text-zinc-800">Dry run (don&apos;t submit)</span>
-              <span className="block text-xs leading-5 text-zinc-500">{DRY_RUN_HINT[site]} Try this first on each site.</span>
+              <span className="block text-sm font-medium text-zinc-800">Show the browser window</span>
+              <span className="block text-[13px] leading-5 text-zinc-600">Recommended: you can watch it, and enter an OTP if {name} asks.</span>
             </span>
           </label>
-          <label className="flex cursor-pointer items-start gap-2.5">
-            <input type="checkbox" checked={!f.headless} disabled={running} onChange={(e) => set("headless", !e.target.checked)}
-              className="mt-0.5 h-3.5 w-3.5 accent-brand-700" />
-            <span>
-              <span className="block text-sm text-zinc-800">Show browser window</span>
-              <span className="block text-xs leading-5 text-zinc-500">Recommended: you can watch it, and enter an OTP if {name} asks.</span>
-            </span>
-          </label>
-        </div>
+        }
+      />
 
-        {!f.dryRun && (
-          <Notice tone="warning">
-            Applications are sent for real, {isPaid ? "with screening questions answered from your Answers and, if needed, the AI" : "with screening questions answered from your Answers"}.
-            Jobs with a question it can&apos;t answer are left for you. {name} doesn&apos;t allow automated applying; there&apos;s a
-            20–60 s gap between applications and a daily limit to keep your account safe.
-          </Notice>
-        )}
+      <Step n={3} title="How many applications?">
+        <LimitField
+          value={Math.min(f.limit, Math.max(1, maxSend))}
+          onChange={(limit) => patch({ limit })}
+          disabled={running}
+          max={Math.max(1, maxSend)}
+          label="Applications to send"
+          help={f.dryRun ? "A dry run doesn't count toward your daily limit." : `${capLeft} of today's ${dailyCap} ${name} applications left.`}
+        />
+        <label className="mt-4 flex cursor-pointer items-start gap-3">
+          <input type="checkbox" checked={f.dryRun} disabled={running} onChange={(e) => patch({ dryRun: e.target.checked })}
+            className="mt-0.5 h-4 w-4 accent-brand-700" />
+          <span>
+            <span className="block text-sm font-medium text-zinc-800">Dry run (don&apos;t submit)</span>
+            <span className="block text-[13px] leading-5 text-zinc-600">{DRY_RUN_HINT[site]} Try this first on each site.</span>
+          </span>
+        </label>
+      </Step>
 
-        {running ? (
-          <Button variant="danger" className="w-full" onClick={onStop} disabled={stopping}>
-            {stopping ? <><Spinner /> Stopping…</> : "Stop"}
-          </Button>
-        ) : (
-          <Button variant="primary" className="w-full" disabled={!canStart} onClick={() => onStart({ ...f, limit: Math.min(f.limit, Math.max(1, maxSend)) })}>
-            {starting ? <><Spinner className="border-white/40 border-t-white" /> Starting…</> : f.dryRun ? "Start dry run" : "Start applying"}
-          </Button>
-        )}
-      </div>
-    </Card>
+      {!f.dryRun && (
+        <Notice tone="warning">
+          Applications are sent for real, with screening questions answered from your Answers
+          {isPaid ? " and, where those don't cover it, by the AI from your CV" : ""}. Jobs with a question it can&apos;t answer
+          are left for you. {name} doesn&apos;t allow automated applying; there&apos;s a 20–60 s gap between applications and a
+          daily limit to keep your account safe.
+        </Notice>
+      )}
+      <StartStop
+        running={running}
+        starting={starting}
+        stopping={stopping}
+        blocker={blocker}
+        onStart={() => onStart({ ...f, limit: Math.min(f.limit, Math.max(1, maxSend)) })}
+        onStop={onStop}
+        startLabel={f.dryRun ? "Start dry run" : "Start applying"}
+        stopLabel="Stop applying"
+      />
+    </div>
   );
 }

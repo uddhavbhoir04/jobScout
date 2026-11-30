@@ -22,7 +22,16 @@ from playwright.sync_api import TimeoutError as PWTimeout
 from jobscout.browser.manager import pause
 from jobscout.db.models import Platform
 from jobscout.extract.dates import DateRange, now
-from jobscout.scrapers.base import BoardBlocked, JobListing, html_to_text
+from jobscout.scrapers.base import (
+    EASY_APPLY,
+    EXTERNAL,
+    UNKNOWN,
+    BoardBlocked,
+    JobListing,
+    find_url_in_json,
+    follow_click,
+    html_to_text,
+)
 
 log = logging.getLogger(__name__)
 
@@ -43,6 +52,12 @@ LOGIN_SUBMIT = "button[type=submit]:text-is('Login')"   # not "Use OTP to Login"
 LOGIN_PAGE_MARKER = "/nlogin/"
 CHECK_URL = f"{BASE}/python-jobs?jobAge=1"   # any search: its JSON says whether we're logged in
 MANUAL_LOGIN_TIMEOUT_S = 5 * 60
+# "Apply on company site" jobs: where the job page's JSON keeps the company's URL, and the button
+# that opens it in a new tab (the fallback when the JSON has none).
+OWN_HOSTS = ("naukri.com",)
+APPLY_URL_KEYS = ("applyRedirectUrl", "companyApplyUrl", "externalApplyUrl", "applyUrl", "redirectUrl")
+COMPANY_SITE_BUTTON = ("#company-site-button, button:has-text('Apply on company site'), "
+                       "a:has-text('Apply on company site')")
 
 
 def _slug(text: str) -> str:
@@ -145,6 +160,13 @@ def parse_job(body: dict) -> tuple[str, str | None]:
     return "\n\n".join(p for p in parts if p), WFH_NAME.get(str(d.get("wfhType")))
 
 
+def parse_apply_url(body: dict | None) -> str | None:
+    """The company-site URL from the job page's JSON, if Naukri gives one."""
+    if not body:
+        return None
+    return find_url_in_json(body.get("jobDetails") or body, APPLY_URL_KEYS, OWN_HOSTS)
+
+
 class NaukriScraper:
     platform = Platform.naukri
 
@@ -232,9 +254,10 @@ class NaukriScraper:
                 return
             pause(2, 4)
 
-    def fetch_description(self, listing: JobListing) -> str:
+    def _load_job(self, listing: JobListing) -> dict | None:
+        """Open the job page; fills in the full description (and work mode). Returns the page's JSON."""
         if not listing.url:
-            return listing.description
+            return None
         body = self._open(listing.url, JOB_API + listing.external_id)
         text, mode = parse_job(body) if body else ("", None)
         if mode and not listing.work_mode:
@@ -248,5 +271,31 @@ class NaukriScraper:
                         break
                 except Exception:  # noqa: BLE001
                     continue
+        if text:
+            listing.description = text
+        return body
+
+    def fetch_description(self, listing: JobListing) -> str:
+        self._load_job(listing)
         pause(1, 2.5)
-        return text or listing.description
+        return listing.description
+
+    def apply_link(self, listing: JobListing) -> tuple[str | None, str]:
+        """(company-site URL, apply type) for a job; also fills in its full description.
+        Naukri's own "Apply" jobs are Easy Apply: no outside URL."""
+        body = self._load_job(listing)
+        external = listing.easy_apply is False or bool(((body or {}).get("jobDetails") or {}).get("companyApplyJob"))
+        url = parse_apply_url(body)
+        if not url and external:
+            button = self.page.locator(COMPANY_SITE_BUTTON).first
+            try:
+                if button.count():
+                    url = follow_click(self.page, button, OWN_HOSTS)
+            except Exception as e:  # noqa: BLE001
+                log.info("Naukri: couldn't open the company site for %s (%s)", listing.url, e)
+        pause(1, 2.5)
+        if url:
+            return url, EXTERNAL
+        if external:
+            return None, EXTERNAL
+        return None, EASY_APPLY if listing.easy_apply else UNKNOWN

@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { api, timeAgo, type EmailSettings } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, ErrorNote, Input, Label, Notice, Spinner } from "../ui";
+import { Badge, Button, Card, CardHeader, ErrorNote, Help, Input, Label, Notice, Spinner } from "../ui";
 
 /** Connect the Gmail account outreach emails are sent from (Gmail address + App Password). */
 export function SenderCard({ settings, onChange }: { settings: EmailSettings; onChange: (s: EmailSettings) => void }) {
@@ -23,12 +23,7 @@ export function SenderCard({ settings, onChange }: { settings: EmailSettings; on
     try {
       const s = await api<EmailSettings>("/api/email/settings", {
         method: "PUT",
-        body: JSON.stringify({
-          gmail_address: gmail,
-          app_password: appPassword || null,
-          sender_name: senderName,
-          daily_cap: dailyCap,
-        }),
+        body: JSON.stringify({ gmail_address: gmail, app_password: appPassword || null, sender_name: senderName, daily_cap: dailyCap }),
       });
       onChange(s);
       setAppPassword("");
@@ -64,93 +59,95 @@ export function SenderCard({ settings, onChange }: { settings: EmailSettings; on
   };
 
   const disconnect = async () => {
-    if (!confirm("Remove the saved App Password? Sending stops until you connect again.")) return;
+    if (!confirm("Disconnect Gmail? The saved App Password is deleted and sending stops until you connect again.")) return;
     await api("/api/email/settings/password", { method: "DELETE" });
     onChange(await api<EmailSettings>("/api/email/settings"));
     setEditing(true);
   };
 
   const status = settings.connected ? (
-    settings.verified_at ? <Badge tone="green">Connected</Badge> : <Badge tone="amber">Not verified</Badge>
+    settings.verified_at ? <Badge tone="green">Connected</Badge> : <Badge tone="amber">Not tested yet</Badge>
   ) : (
     <Badge tone="amber">Not connected</Badge>
   );
 
   return (
-    <Card>
-      <CardHeader title="Gmail sender" subtitle="Emails go out from this address, as you." action={status} />
+    <Card id="gmail" className="scroll-mt-6">
+      <CardHeader title="Gmail sender" subtitle="Your emails go out from this Gmail address, so replies come straight to you." action={status} />
       <div className="space-y-4 px-5 py-5">
         {!editing && settings.connected ? (
           <>
             <div className="text-sm">
-              <div className="font-medium text-ink">
+              <p className="wrap-anywhere font-medium text-ink">
                 {settings.sender_name ? `${settings.sender_name} <${settings.gmail_address}>` : settings.gmail_address}
-              </div>
-              <div className="mt-0.5 text-xs text-zinc-500">
-                Up to {settings.daily_cap} emails a day ·{" "}
-                {settings.verified_at ? `verified ${timeAgo(settings.verified_at)}` : "login not verified yet"}
-              </div>
+              </p>
+              <p className="mt-0.5 text-[13px] text-zinc-600">
+                Sends up to {settings.daily_cap} emails a day ·{" "}
+                {settings.verified_at ? `login checked ${timeAgo(settings.verified_at)}` : "login not checked yet"}
+              </p>
             </div>
             {settings.last_error && <ErrorNote message={settings.last_error} />}
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => test(false)} disabled={!!busy}>
-                {busy === "test" ? <Spinner /> : null} Test login
-              </Button>
               <Button size="sm" onClick={() => test(true)} disabled={!!busy}>
-                {busy === "self" ? <Spinner /> : null} Send me a test email
+                {busy === "self" && <Spinner label="Sending" />} Send me a test email
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit</Button>
-              <Button size="sm" variant="ghost" onClick={disconnect} className="text-red-700! hover:bg-red-50">Disconnect</Button>
+              <Button size="sm" onClick={() => test(false)} disabled={!!busy}>
+                {busy === "test" && <Spinner label="Checking" />} Check login
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Change</Button>
+              <Button size="sm" variant="ghost" onClick={disconnect} className="text-red-700 hover:bg-red-50 hover:text-red-800">Disconnect</Button>
             </div>
           </>
         ) : (
           <form onSubmit={save} className="space-y-4">
-            <div>
-              <Label>Gmail address</Label>
-              <Input type="email" required value={gmail} onChange={(e) => setGmail(e.target.value)} placeholder="you@gmail.com" />
-            </div>
-            <div>
-              <Label hint={settings.has_app_password ? "saved; leave empty to keep" : "16 letters"}>App Password</Label>
-              <Input
-                type="password"
-                value={appPassword}
-                required={!settings.has_app_password}
-                onChange={(e) => setAppPassword(e.target.value)}
-                placeholder={settings.has_app_password ? "••••••••••••••••" : "abcd efgh ijkl mnop"}
-                autoComplete="new-password"
-              />
-              <p className="mt-1.5 text-xs leading-5 text-zinc-500">
-                Not your normal Gmail password. Turn on 2-Step Verification, then create one at{" "}
-                <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer" className="font-medium text-zinc-800 underline">
-                  Google Account → App passwords
-                </a>
-                .
-              </p>
-            </div>
-            <div className="grid grid-cols-[1fr_96px] gap-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label hint="shown to recipients">Your name</Label>
-                <Input value={senderName} onChange={(e) => setSenderName(e.target.value)} placeholder="Your name" />
+                <Label htmlFor="gmail">Gmail address</Label>
+                <Input id="gmail" type="email" required value={gmail} onChange={(e) => setGmail(e.target.value)} placeholder="you@gmail.com" autoComplete="email" />
               </div>
               <div>
-                <Label>Per day</Label>
-                <Input type="number" min={1} max={200} value={dailyCap} onChange={(e) => setDailyCap(Math.max(1, Math.min(200, Number(e.target.value) || 1)))} />
+                <Label htmlFor="app-password" hint={settings.has_app_password ? "Saved. Leave empty to keep it." : "16 letters"}>App Password</Label>
+                <Input
+                  id="app-password"
+                  type="password"
+                  value={appPassword}
+                  required={!settings.has_app_password}
+                  onChange={(e) => setAppPassword(e.target.value)}
+                  placeholder={settings.has_app_password ? "Saved" : "abcd efgh ijkl mnop"}
+                  autoComplete="new-password"
+                  aria-describedby="app-password-help"
+                />
+              </div>
+            </div>
+            <Help id="app-password-help">
+              This is not your normal Gmail password. Turn on 2-Step Verification for your Google account, then create an App
+              Password at{" "}
+              <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer" className="font-medium text-brand-700 underline">
+                myaccount.google.com/apppasswords
+              </a>{" "}
+              and paste it here.
+            </Help>
+            <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
+              <div>
+                <Label htmlFor="sender-name" hint="Recipients see this">Your name</Label>
+                <Input id="sender-name" value={senderName} onChange={(e) => setSenderName(e.target.value)} autoComplete="name" />
+              </div>
+              <div>
+                <Label htmlFor="daily-cap">Emails per day</Label>
+                <Input id="daily-cap" type="number" inputMode="numeric" min={1} max={200} value={dailyCap}
+                  onChange={(e) => setDailyCap(Math.max(1, Math.min(200, Number(e.target.value) || 1)))} />
               </div>
             </div>
             <ErrorNote message={error} />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button variant="primary" type="submit" disabled={!!busy}>
-                {busy ? <Spinner /> : null} {busy === "test" ? "Testing login…" : "Save & test"}
+                {busy && <Spinner label="Saving" />} {busy === "test" ? "Checking login" : "Save and check login"}
               </Button>
-              {settings.connected && (
-                <Button type="button" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
-              )}
+              {settings.connected && <Button variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>}
             </div>
           </form>
         )}
-        {notice && (
-          <Notice tone={notice.ok ? "success" : "error"}>{notice.text}</Notice>
-        )}
+        {notice && <Notice tone={notice.ok ? "success" : "error"}>{notice.text}</Notice>}
       </div>
     </Card>
   );

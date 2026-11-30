@@ -1,0 +1,186 @@
+{
+ "search": {
+  "jobSearchResponse": {
+   "data": [
+    {
+     "jobId": 69922540,
+     "id": "69922540",
+     "title": "Python Developer (Cloud + AI + React.js)",
+     "companyName": "Info Origin Inc.",
+     "locations": "Pune, India",
+     "minimumExperience": {
+      "years": 5
+     },
+     "maximumExperience": {
+      "years": 7
+     },
+     "createdAt": 1795627359000,
+     "postedBy": "10 hours ago",
+     "jdUrl": "/job/python-developer-cloud-ai-react-js-info-origin-inc-pune-69922540",
+     "seoJdUrl": "/job/python-developer-cloud-ai-reactjs-info-origin-inc-pune-india-69922540",
+     "salary": "0-0 INR",
+     "hideSalary": 0,
+     "recruiterName": "Info Origin Inc.",
+     "quickApplyJob": 0,
+     "redirectUrl": "https://www.linkedin.com/jobs/view/4493990281/"
+    },
+    {
+     "jobId": 69919411,
+     "id": "69919411",
+     "title": "Python Developer",
+     "companyName": "LTM",
+     "locations": "Bengaluru, Mumbai, Pune",
+     "minimumExperience": {
+      "years": 4
+     },
+     "maximumExperience": {
+      "years": 9
+     },
+     "createdAt": 1795609008000,
+     "postedBy": "15 hours ago",
+     "jdUrl": "/job/python-developer-ltm-bengaluru-bangalore-69919411",
+     "seoJdUrl": "/job/python-developer-ltm-bengaluru-bangalore-mumbai-pune-69919411",
+     "salary": "4,50,000-8,00,000 INR",
+     "hideSalary": 1,
+     "recruiterName": null,
+     "quickApplyJob": 1,
+     "redirectUrl": ""
+    },
+    {
+     "jobId": 69913804,
+     "id": "69913804",
+     "title": "Python Developer",
+     "companyName": "netra labs",
+     "locations": "Pune, India",
+     "minimumExperience": {
+      "years": 3
+     },
+     "maximumExperience": {
+      "years": 5
+     },
+     "createdAt": 1795541500000,
+     "postedBy": "a day ago",
+     "jdUrl": "/job/python-developer-netra-labs-pune-69913804",
+     "seoJdUrl": "/job/python-developer-netra-labs-pune-india-69913804",
+     "salary": "0-0 INR",
+     "hideSalary": 0,
+     "recruiterName": "Netra Labs",
+     "quickApplyJob": 0,
+     "redirectUrl": "https://www.linkedin.com/jobs/view/4492393264/"
+    },
+    {
+     "jobId": 69746090,
+     "id": "69746090",
+     "title": "Python Developer",
+     "companyName": "Persistent Systems",
+     "locations": "Pune, India",
+     "minimumExperience": {
+      "years": 5
+     },
+     "maximumExperience": {
+      "years": 12
+     },
+     "createdAt": 1793986454000,
+     "postedBy": "19 days ago",
+     "jdUrl": "/job/python-developer-persistent-systems-pune-69746090",
+     "seoJdUrl": "/job/python-developer-persistent-systems-pune-india-69746090",
+     "salary": "0-0 INR",
+     "hideSalary": 2,
+     "recruiterName": "Persistent Systems",
+     "quickApplyJob": 0,
+     "redirectUrl": "https://www.linkedin.com/jobs/view/4486204143/"
+    },
+    {
+     "jobId": 69758958,
+     "id": "69758958",
+     "title": "Senior Python Developer",
+     "companyName": "Persistent Systems",
+     "locations": "Pune, India",
+     "minimumExperience": {
+      "years": 2
+     },
+     "maximumExperience": {
+      "years": 5
+     },
+     "createdAt": 1794244652000,
+     "postedBy": "16 days ago",
+     "jdUrl": "/job/senior-python-developer-persistent-systems-pune-69758958",
+     "seoJdUrl": "/job/senior-python-developer-persistent-systems-pune-india-69758958",
+     "salary": "0-0 INR",
+     "hideSalary": 0,
+     "recruiterName": "Persistent Systems",
+     "quickApplyJob": 0,
+     "redirectUrl": "https://www.linkedin.com/jobs/view/4487642253/"
+    },
+    {
+     "jobId": null,
+     "id": null,
+     "title": null,
+     "companyName": null,
+     "locations": null,
+     "minimumExperience": null,
+     "maximumExperience": null,
+     "createdAt": null,
+     "postedBy": null,
+     "jdUrl": null,
+     "seoJdUrl": null,
+     "salary": null,
+     "hideSalary": null,
+     "recruiterName": null,
+     "quickApplyJob": null,
+     "redirectUrl": null
+    }
+   ],
+   "meta": {
+    "paging": {
+     "cursors": {
+      "next": "15",
+      "previous": "0"
+     },
+     "total": 56,
+     "limit": 15
+    },
+    "resultId": "a7feb800-8506-4eea-8448-38d938817796",
+    "searchId": "adc6232838b91e1297d2e4851cd8691f",
+    "version": "DEFAULT",
+    "buildVersion": "0.0.1"
+   }
+  }
+ },
+ "detail": {
+  "jobDetailResponse": {
+   "jobId": 69922540,
+   "title": "Python Developer (Cloud + AI + React.js)",
+   "description": "<br/><p>Hiring Alert | Python Developer (Cloud + AI + React.js) | Pune (Onsite)</p><p></p><p>Share your updated resume at [HIDDEN TEXT]</p><p></p><p>Hiring an experienced Python Developer with expertise in Cloud Technologies, AI/ML, and React.js to join our growing team in Pune!</p><p></p><p>Location: Pune, Maharashtra (Onsite)</p><p>Employment Type: Full-Time</p><p>Experience: 5+ Years</p><p></p><p>Key Skills</p><p>Python Development</p><p>React.js, JavaScript, HTML, CSS</p><p>REST APIs & Microservices</p><p>AWS / Azure / GCP</p><p>Cloud-Native Application Development</p><p>AI/ML Concepts</p><p>Database & Backend Development</p><p>Agile & SDLC</p><p></p><p>Preferred</p><p> TensorFlow, PyTorch, Scikit-Learn</p><p> Docker, Kubernetes, CI/CD</p><p> Generative AI & LLMs</p><p> Full-Stack Development (Python + React.js)</p><p></p><p>What You'll Do</p><p> Build scalable, high-performance applications using Python and React.js</p><p> Develop cloud-native solutions on AWS, Azure, or GCP</p><p> Design and integrate APIs and microservices</p><p> Contribute to AI-powered and GenAI-driven applications</p><p> Collaborate across engineering, cloud, and AI teams</p><p></p><p>If you're passionate about Cloud, AI, and Full-Stack Development, we'd love to connect with you!</p><p>Share your updated resume at [HIDDEN TEXT]</p><p></p><p>Regards</p><p>Info origin team</p><p></p>",
+   "companyName": "Info Origin Inc.",
+   "locations": [
+    {
+     "city": "Pune",
+     "country": "India",
+     "state": "Maharashtra",
+     "latLon": "18.520430,73.856744",
+     "uuid": "0fb3f865-7da3-424a-8f14-a0d9db705ec1",
+     "isoCode": "IN",
+     "isdCode": 91,
+     "stdCode": 22
+    },
+    {
+     "country": "India",
+     "latLon": "20.593684,78.962880",
+     "uuid": "fc71fff2-b98a-4cd8-a482-2e197cb4fc34",
+     "isoCode": "IN",
+     "isdCode": 91,
+     "stdCode": 0
+    }
+   ],
+   "minimumExperience": {
+    "years": 5
+   },
+   "maximumExperience": {
+    "years": 7
+   },
+   "recruiterName": "Info Origin Inc.",
+   "createdAt": "11 hours ago"
+  }
+ }
+}

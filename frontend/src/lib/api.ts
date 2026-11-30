@@ -72,7 +72,8 @@ export type PostEvent = JobEvent & {
   counted?: boolean; // gave at least one NEW email/phone (counts toward the target)
   note?: string | null; // why a saved post didn't count
   // job boards (Naukri, Indeed) and auto apply
-  kind?: "job" | "application";
+  kind?: "job" | "application" | "link";
+  site?: Platform; // "All sites" searches: which site this came from
   apply_status?: ApplyStatus;
   questions?: ApplyQA[];
   url?: string | null;
@@ -82,6 +83,10 @@ export type PostEvent = JobEvent & {
   salary?: string | null;
   experience?: string | null;
   work_mode?: string | null;
+  // job links
+  apply_url?: string | null;
+  apply_type?: ApplyType;
+  link_id?: number;
 };
 
 export type ProgressEvent = JobEvent & { type: "progress"; scanned: number; saved: number; collected: number; limit: number };
@@ -98,6 +103,19 @@ export type SummaryEvent = JobEvent & {
   failed_accounts: string[];
   unprocessed_tags: string[];
   stopped: boolean;
+  run_ids?: number[]; // "All sites": one run per site
+  sites?: SiteOutcome[];
+};
+
+/** One site's part of an "All sites" search. */
+export type SiteOutcome = {
+  site: Platform;
+  name: string;
+  collected: number;
+  scanned: number;
+  run_id: number | null;
+  stop_reason: string;
+  skipped: boolean;
 };
 
 export type Stats = {
@@ -144,15 +162,18 @@ export type Post = {
   work_mode: string | null;
 };
 
-export type Platform = "linkedin" | "telegram" | "naukri" | "indeed" | "wellfound";
+export type Platform = "linkedin" | "telegram" | "naukri" | "indeed" | "foundit" | "instahyre" | "cutshort" | "wellfound";
 
 /** Job boards: runs save every matching job, so exports list jobs rather than contacts. */
-export const JOB_BOARDS: Platform[] = ["naukri", "indeed"];
+export const JOB_BOARDS: Platform[] = ["naukri", "indeed", "foundit", "instahyre", "cutshort", "wellfound"];
 export const PLATFORM_LABEL: Record<Platform, string> = {
   linkedin: "LinkedIn",
   telegram: "Telegram",
   naukri: "Naukri",
   indeed: "Indeed",
+  foundit: "foundit",
+  instahyre: "Instahyre",
+  cutshort: "Cutshort",
   wellfound: "Wellfound",
 };
 
@@ -295,3 +316,37 @@ export type Application = {
   created_at: string;
   updated_at: string;
 };
+
+// ---------------------------------------------------------------- job links
+/** easy_apply: applied to on the site itself; external: on the company's site; unknown: couldn't tell. */
+export type ApplyType = "easy_apply" | "external" | "unknown";
+
+export type JobLink = {
+  id: number;
+  platform: AccountSite;
+  external_id: string;
+  job_url: string | null;
+  apply_url: string | null;
+  apply_type: ApplyType;
+  title: string | null;
+  company: string | null;
+  location: string | null;
+  experience: string | null;
+  salary: string | null;
+  work_mode: string | null;
+  posted_at: string | null;
+  keyword: string | null;
+  run_id: number | null;
+  created_at: string;
+};
+
+/** Excel export of job links: one run (or several), or everything matching the list's filters. */
+export function linksExcelUrl(params: { runIds?: number[]; platform?: string; applyType?: string; q?: string }) {
+  const sp = new URLSearchParams();
+  for (const id of params.runIds ?? []) sp.append("run_id", String(id));
+  if (params.platform) sp.set("platform", params.platform);
+  if (params.applyType) sp.set("apply_type", params.applyType);
+  if (params.q) sp.set("q", params.q);
+  const qs = sp.toString();
+  return `${API_URL}/api/links.xlsx${qs ? `?${qs}` : ""}`;
+}

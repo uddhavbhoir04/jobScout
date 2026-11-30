@@ -21,7 +21,16 @@ from jobscout.browser.manager import pause
 from jobscout.config import get_settings
 from jobscout.db.models import ApplyStatus, Platform
 from jobscout.extract.dates import DateRange, now
-from jobscout.scrapers.base import BoardBlocked, JobListing, LoginRequired  # noqa: F401
+from jobscout.scrapers.base import (  # noqa: F401
+    EASY_APPLY,
+    EXTERNAL,
+    UNKNOWN,
+    BoardBlocked,
+    JobListing,
+    LoginRequired,
+    follow_click,
+    target_from_href,
+)
 
 log = logging.getLogger(__name__)
 
@@ -52,6 +61,28 @@ UPLOAD_RESUME = re.compile(r"^\s*Upload resume\s*$", re.I)
 DISCARD_NAME = re.compile(r"^\s*Discard\s*$", re.I)
 MAX_RESUME_BYTES = 2 * 1024 * 1024   # LinkedIn's limit
 MAX_STEPS = 12
+# "Job links": the job page's apply controls. Easy Apply ones say so; the others open the company site
+# (a link with the target in `url=`, or a button that opens a new tab, sometimes after a
+# "share your profile?" dialog with a Continue button).
+OWN_HOSTS = ("linkedin.com", "licdn.com", "lnkd.in")
+EASY_APPLY_LABEL = re.compile(r"easy\s*apply", re.I)
+APPLY_LABEL = re.compile(r"^\s*apply\b|apply on company|company website", re.I)
+SHARE_CONTINUE = re.compile(r"^\s*(Continue|Apply)\s*$", re.I)
+# Marks every apply link / button on the page (data-jobscout-apply=<n>) and lists them.
+_APPLY_CONTROLS_JS = r"""
+() => {
+  const out = [];
+  for (const el of document.querySelectorAll('a[href], button')) {
+    const text = (el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 100);
+    const label = (el.getAttribute('aria-label') || '').trim();
+    if (!/apply/i.test(text + ' ' + label) || /applicant|applied/i.test(text + ' ' + label)) continue;
+    el.setAttribute('data-jobscout-apply', String(out.length));
+    out.push({ i: out.length, tag: el.tagName.toLowerCase(), text, label, href: el.href || el.getAttribute('href') || '' });
+    if (out.length >= 12) break;
+  }
+  return out;
+}
+"""
 
 # Job cards on the search page: [{id, lines}] (the card's visible text, line by line)
 _CARDS_JS = r"""
@@ -86,8 +117,11 @@ def search_query(keyword: str, location: str | None, work_types: list[str]) -> s
     return f"{keyword} in {location or 'India'}"
 
 
-def search_url(keyword: str, location: str | None, date_range: DateRange, work_types: list[str], page: int = 0) -> str:
-    params = [("keywords", search_query(keyword, location, work_types)), ("f_AL", "true")]
+def search_url(keyword: str, location: str | None, date_range: DateRange, work_types: list[str], page: int = 0,
+               easy_apply_only: bool = True) -> str:
+    params = [("keywords", search_query(keyword, location, work_types))]
+    if easy_apply_only:
+        params.append(("f_AL", "true"))
     if tpr := time_filter(date_range):
         params.append(("f_TPR", tpr))
     if page:
@@ -141,16 +175,16 @@ class LinkedInApplier:
 
     # ---------- search ----------
     def search(self, keyword: str, location: str | None, date_range: DateRange,
-               work_types: list[str]) -> Iterator[JobListing]:
+               work_types: list[str], easy_apply_only: bool = True) -> Iterator[JobListing]:
         for page in range(MAX_PAGES):
-            url = search_url(keyword, location, date_range, work_types, page)
+            url = search_url(keyword, location, date_range, work_types, page, easy_apply_only)
             log.info("LinkedIn jobs: %s", url)
             self.page.goto(url, wait_until="domcontentloaded", timeout=60_000)
             self._check_blocked()
             try:
                 self.page.locator(CARD).first.wait_for(timeout=15_000)
             except Exception:  # noqa: BLE001
-                log.info("LinkedIn: no Easy Apply jobs on this page.")
+                log.info("LinkedIn: no %sjobs on this page.", "Easy Apply " if easy_apply_only else "")
                 return
             self._load_all_cards()
             cards = self.page.evaluate(_CARDS_JS, CARD)
@@ -170,6 +204,63 @@ class LinkedInApplier:
             self.page.evaluate("""(sel) => { const p = document.querySelector(sel); if (p) p.scrollBy(0, 900); }""",
                                LIST_PANE)
             self.page.wait_for_timeout(350)
+
+    # ---------- job links ----------
+    def _open_job(self, job: JobListing) -> None:
+        """Open the job's page and read its full description into the listing."""
+        self.page.goto(job.url, wait_until="domcontentloaded", timeout=60_000)
+        self._check_blocked()
+        try:
+            self.page.locator(f"{EASY_APPLY_BUTTON}, {DESCRIPTION}").first.wait_for(timeout=12_000)
+        except Exception:  # noqa: BLE001
+            pass
+        boxes = self.page.locator(DESCRIPTION)
+        texts = [boxes.nth(i).inner_text() for i in range(min(boxes.count(), 4))]
+        if texts:
+            job.description = max(texts, key=len).strip()
+
+    def apply_link(self, job: JobListing) -> tuple[str | None, str]:
+        """(company-site URL, apply type) for a job; also fills in its full description."""
+        self._open_job(job)
+        try:
+            controls = self.page.evaluate(_APPLY_CONTROLS_JS)
+        except Exception:  # noqa: BLE001
+            controls = []
+        if any(EASY_APPLY_LABEL.search(c["text"] + " " + c["label"]) for c in controls):
+            pause(1, 2)
+            return None, EASY_APPLY
+        external = [c for c in controls if APPLY_LABEL.search(c["text"]) or APPLY_LABEL.search(c["label"])]
+        for c in external:   # a plain link: its target is in the href, nothing to click
+            if c["tag"] == "a" and (url := target_from_href(c["href"], OWN_HOSTS)):
+                pause(1, 2)
+                return url, EXTERNAL
+        for c in external[:2]:
+            url = self._click_through(f"[data-jobscout-apply='{c['i']}']")
+            if url:
+                pause(1, 2)
+                return url, EXTERNAL
+        pause(1, 2)
+        return None, EXTERNAL if external else UNKNOWN
+
+    def _click_through(self, selector: str) -> str | None:
+        """Click an apply button and catch the company site's tab, getting past LinkedIn's
+        "share your profile with the company?" dialog if it shows up first."""
+        try:
+            url = follow_click(self.page, self.page.locator(selector).first, OWN_HOSTS, wait_ms=6_000)
+            if url:
+                return url
+            dialog = self.page.locator(MODAL).first
+            if dialog.count():
+                go = dialog.get_by_role("button", name=SHARE_CONTINUE)
+                if go.count():
+                    url = follow_click(self.page, go.first, OWN_HOSTS, wait_ms=8_000)
+                self.page.keyboard.press("Escape")
+            return url
+        except (BoardBlocked, LoginRequired):
+            raise
+        except Exception as e:  # noqa: BLE001
+            log.info("LinkedIn: couldn't open the company site (%s)", e)
+            return None
 
     # ---------- apply ----------
     def _modal(self):

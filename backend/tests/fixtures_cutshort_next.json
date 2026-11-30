@@ -1,0 +1,194 @@
+{
+ "props": {
+  "pageProps": {
+   "dehydratedState": {
+    "queries": [
+     {
+      "state": {
+       "data": {
+        "data": {
+         "pageData": {
+          "jobs": [
+           {
+            "_id": "6aff182a8d11a222f0b20851",
+            "headline": "Senior Data Engineer(GCP)",
+            "companyDetails": {
+             "name": "Building enterprise data, cloud, and AI solutions."
+            },
+            "locations": [
+             "Bengaluru (Bangalore)"
+            ],
+            "locationsText": "Bengaluru (Bangalore)",
+            "expRange": {
+             "min": 6,
+             "maxInternal": 12,
+             "max": 12,
+             "minVanity": 6,
+             "maxVanity": 12,
+             "showOnlyMin": false
+            },
+            "remoteType": "remote_not_okay",
+            "publicUrl": "https://cutshort.io/job/Senior-Data-Engineer-GCP-Bengaluru-Bangalore-Cutshort-Lightning-b0wtL0gZ",
+            "salaryRangeText": "Upto ₹40L / yr",
+            "sanitizedComment": "<p><br /></p><p><strong>What We’re Looking For</strong></p><p><br /></p><p>We are looking for an accomplished and highly motivated Senior GCP Data Engineer to design, build, and optimize our Google Cloud Platform data architecture and pipelines. This expert will lead large-scale data solution implementation, ensure data quality, and promote engineering best practices.</p><ul><li>6+ years of hands-on experience with Google Cloud Platform (GCP) data and analytics services.</li><li>Experience using SQL, Python or other relevant technology.</li><li><strong>Core Services:</strong> BigQuery (expert level), Cloud Dataflow (Apache Beam), Cloud Storage.</li><li><strong>Processing:</strong> Dataproc (Apache Spark/Hadoop), Pub/Sub.</li><li><strong>Orchestration:</strong> Cloud Composer (Apache Airflow).</li><li>Deep understanding of Data Warehousing, Data Lake concepts, and advanced data modeling techniques (Star/Snowflake schema, Data Vault).</li><li>Experience with Infrastructure as Code (IaC) tools like Terraform or Cloud Deployment Manager.</li><li>Strong knowledge of version control (Git), software development lifecycle, and Agile/Scrum methodologies.</li></ul><p><strong>What You’ll Do</strong></p><ul><li>Architect, design, and implement robust, scalable, and fault-tolerant data ingestion and ETL/ELT pipelines for batch and real-time processing on GCP.</li><li>Define and enforce data modeling standards (Dimensional, 3NF, Data Vault, etc.) for optimal performance in BigQuery and other storage solutions.</li><li>Lead the technical design and deployment of Data Lakes and Data Warehouses using best-in-class GCP services.</li><li>Develop and maintain complex data pipelines using Python (Pandas, PySpark) and/or Scala/Java with a strong focus on Apache Beam/Dataflow and Dataproc/Spark.</li><li>Write, optimize, and tune advanced SQL queries for efficiency and cost reduction, particularly within BigQuery.</li><li>Implement data orchestration and workflow management using Cloud Composer (Apache Airflow).</li><li>Ensure optimal performance, cost efficiency, and reliability of all data solutions through continuous monitoring and tuning.</li><li>Implement data governance and data quality frameworks, including data validation, lineage tracking, and metadata management (e.g., Data Catalog).</li><li>Establish and enforce security best practices on GCP, including IAM, data encryption (at rest and in transit), and proper network access controls.</li><li>Drive DevOps principles: implement and maintain CI/CD pipelines for data solutions using tools like Cloud Build, Jenkins, or GitLab.</li></ul><p><strong>Perks &amp; Benefits</strong></p><ul><li>Mentoring Program – With a Senior Support Lead.</li><li>360° Progress Reviews – Honest feedback, not fluff.</li><li>Guilds &amp; Weekly Training – Learn from your peers.</li><li>Paid Certifications – Across all major technologies.</li><li>Hackathons &amp; Innovation Days – Challenge yourself and build cool stuff.</li><li>Kudos &am",
+            "jobFactSummary": {
+             "roleTitle": "Senior Data Engineer(GCP)",
+             "companyName": "Building enterprise data, cloud, and AI solutions.",
+             "locations": "Bengaluru (Bangalore)",
+             "experience": "6 - 12 years",
+             "salary": "Upto ₹40L / yr",
+             "postedDate": "2026-11-19T15:39:22.657Z",
+             "postedDateLabel": "Posted 19 Nov 2026"
+            },
+            "createdBy": {
+             "name": "Test Recruiter 1"
+            }
+           },
+           {
+            "_id": "6afeef77b4c07e4def814687",
+            "headline": "Web Scraping Specialist",
+            "companyDetails": {
+             "name": "Agentic AI platform for retail & ecommerce"
+            },
+            "locations": [],
+            "locationsText": "Remote only",
+            "expRange": {
+             "min": 4,
+             "maxInternal": 8,
+             "max": 8,
+             "minVanity": 4,
+             "maxVanity": 8,
+             "showOnlyMin": false
+            },
+            "remoteType": "remote_only",
+            "publicUrl": "https://cutshort.io/job/Web-Scraping-Specialist-Cutshort-Lightning-qSxbn1Y8",
+            "salaryRangeText": "Best in industry",
+            "sanitizedComment": "<p><strong><u>Position Overview:</u></strong></p><p>We are seeking a highly skilled Web Scraping Architect to join our team. The successful candidate will be responsible for designing, implementing, and maintaining web scraping processes to gather data from various online sources efficiently and accurately. As a Web Scraping Specialist, you will play a crucial role in collecting data for competitor analysis, and other business intelligence purposes.</p><p><br /></p><p><strong><u>Responsibilities:</u></strong></p><ul><li>Scalability/Performance: Lead and provide expertise in scraping at scale e-commerce marketplaces. </li><li>Data Source Identification: Identify relevant websites and online sources from which data needs to be scraped. Collaborate with the team to understand data requirements and objectives</li><li>Web Scraping Design: Develop and implement effective web scraping strategies to extract data from targeted websites. This includes selecting appropriate tools, libraries, or frameworks for the task</li><li>Data Extraction: Create and maintain web scraping scripts or programs to extract the required data. Ensure the code is optimized, reliable, and can handle changes in the website's structure</li><li>Data Cleansing and Validation: Cleanse and validate the collected data to eliminate errors, inconsistencies, and duplicates. Ensure data integrity and accuracy throughout the process</li><li>Monitoring and Maintenance: Continuously monitor and maintain the web scraping processes. Address any issues that arise due to website changes, data format modifications, or anti-scraping mechanisms</li><li>Scalability and Performance: Optimize web scraping procedures for efficiency and scalability, especially when dealing with a large volume of data or multiple data sources</li><li>Compliance and Legal Considerations: Stay up-to-date with legal and ethical considerations related to web scraping, including website terms of service, copyright, and privacy regulations</li><li>Documentation: Maintain detailed documentation of web scraping processes, data sources, and methodologies. Create clear and concise instructions for others to follow</li><li>Collaboration: Collaborate with other teams such as data analysts, developers, and business stakeholders to understand data requirements and deliver insights effectively</li><li>Security: Implement security measures to ensure the confidentiality and protection of sensitive data throughout the scraping process</li></ul><p><br /></p><p><strong><u>Requirements:</u></strong></p><ul><li>Proven experience of 4+ years as a Web Scraping Specialist or similar role, with a track record of successful web scraping projects</li><li>Expertise in handling dynamic content, user-agent rotation, bypass CAPTCHAs, rate limits, and utilization of proxy services</li><li>Knowledge on browser fingerprinting</li><li>Has leadership experience</li><li>Proficiency in programming languages commonly used for web scraping, such as Python, Beaut",
+            "jobFactSummary": {
+             "roleTitle": "Web Scraping Specialist",
+             "companyName": "Agentic AI platform for retail & ecommerce",
+             "locations": "Remote only",
+             "remotePolicy": "Remote only",
+             "experience": "4 - 8 years",
+             "postedDate": "2026-11-19T12:45:43.649Z",
+             "postedDateLabel": "Posted 19 Nov 2026"
+            },
+            "createdBy": {
+             "name": "Test Recruiter 2"
+            }
+           },
+           {
+            "_id": "6afed83afb4e545f82a0b668",
+            "headline": "DevOps Engineer",
+            "companyDetails": {
+             "name": "Wama Technology"
+            },
+            "locations": [
+             "Borivali",
+             "Mumbai"
+            ],
+            "locationsText": "Borivali, Mumbai",
+            "expRange": {
+             "min": 3,
+             "maxInternal": 8,
+             "max": 8,
+             "minVanity": 4,
+             "maxVanity": 6
+            },
+            "remoteType": "remote_not_okay",
+            "publicUrl": "https://cutshort.io/job/DevOps-Engineer-Borivali-Mumbai-Wama-Technology-iSBRglfU",
+            "salaryRangeText": "₹6L - ₹9L / yr",
+            "sanitizedComment": "<p><strong>Job Title:</strong> Multi-Cloud DevOps &amp; Automation Engineer</p><p><strong>Location:</strong> Borivali, Mumbai </p><p><strong>Experience:</strong> 4 – 6 Years</p><p><strong>Compensation:</strong> ₹6.0 – ₹9.0 LPA</p><p><br /></p><p>About the Role</p><p>We are a fast-paced tech and digital agency delivering scalable web, mobile, and cloud solutions for diverse clients. We are looking for an agile, hands-on <strong>DevOps Engineer</strong> who thrives in a multi-cloud environment and embraces modern, AI-assisted engineering. You will manage client infrastructures across AWS, Azure, and GCP, standardize deployments, and use AI tooling to move fast without breaking things.</p><p><br /></p><p>Key Responsibilities</p><ul><li><strong>Multi-Cloud Management:</strong> Architect, deploy, and manage client workloads across <strong>AWS, Azure, and GCP</strong>, choosing the right managed services for each client’s budget and scale.</li><li><strong>Rapid CI/CD &amp; Client Onboarding:</strong> Build reusable, zero-downtime CI/CD templates (GitHub Actions, GitLab CI, Bitbucket Pipelines) to onboard new client projects quickly and reliably.</li><li><strong>Containers &amp; Orchestration:</strong> Containerize applications with Docker and manage production clusters (EKS, AKS, GKE, or ECS/Cloud Run) for seamless scaling during client traffic spikes.</li><li><strong>Infrastructure as Code (IaC):</strong> Standardize client environments using modular <strong>Terraform / OpenTofu</strong> and GitOps workflows (ArgoCD) so environments can be spun up or torn down cleanly.</li><li><strong>AI-Augmented DevOps Workflows:</strong> Actively use AI tools (Cursor, GitHub Copilot, Claude/ChatGPT, or AIOps tools) in daily operations to accelerate Terraform/script writing, debug complex logs, automate documentation, and speed up incident resolution.</li><li><strong>Observability, Security &amp; Cost Control:</strong> Set up centralized monitoring (Prometheus, Grafana, CloudWatch/Datadog), enforce SSL/WAF/DevSecOps checks, and optimize multi-cloud billing for client accounts.</li></ul><p><br /></p><p>Must-Have Skills &amp; Qualifications</p><ul><li><strong>Experience:</strong> 4 – 6 years of hands-on experience in DevOps, Cloud Engineering, or Infrastructure Automation (agency or multi-project background is a big plus).</li><li><strong>Multi-Cloud Versatility:</strong> Strong production experience across <strong>AWS, Azure, and GCP</strong> (deep expertise in at least two, with practical working knowledge of the third).</li><li><strong>Modern Tooling:</strong> Hands-on proficiency in Docker, Kubernetes, Terraform, and Git-based CI/CD pipelines.</li><li><strong>Scripting &amp; Linux:</strong> Solid Linux administration, networking (DNS, VPCs, Load Balancers, Nginx/Traefik), and scripting in Python or Bash.</li><li><strong>AI-First Mindset:</strong> Proven habit of integrating AI assistants into coding, troubleshooting, and workflow automation to deliver 2x faster tu",
+            "jobFactSummary": {
+             "roleTitle": "DevOps Engineer",
+             "companyName": "Wama Technology",
+             "locations": "Borivali, Mumbai",
+             "companyStage": "Profitable",
+             "experience": "4 - 6 years",
+             "salary": "₹6L - ₹9L / yr",
+             "postedDate": "2026-11-19T11:06:34.838Z",
+             "postedDateLabel": "Posted 19 Nov 2026"
+            },
+            "createdBy": {
+             "name": "Test Recruiter 3"
+            }
+           },
+           {
+            "_id": "6afed40568d211a128fe27d7",
+            "headline": "Devops Engineer",
+            "companyDetails": {
+             "name": "Gemba Concepts"
+            },
+            "locations": [
+             "Bengaluru (Bangalore)"
+            ],
+            "locationsText": "Bengaluru (Bangalore)",
+            "expRange": {
+             "min": 2,
+             "maxInternal": 4,
+             "max": 4,
+             "minVanity": 2,
+             "maxVanity": 4
+            },
+            "remoteType": "remote_not_okay",
+            "publicUrl": "https://cutshort.io/job/Devops-Engineer-Bengaluru-Bangalore-Gemba-Concepts-0DNrBkap",
+            "salaryRangeText": "Best in industry",
+            "sanitizedComment": "<p>Job Description – DevOps Engineer (1–3 Years Experience) </p><p>Company: Gemba Concepts Location: Bangalore.</p><p> Position Type: Full-time About Gemba Concepts Gemba Concepts is a forward-thinking technology solutions provider focused on delivering innovative IT services and products to businesses.</p><p> We combine domain expertise with modern technology practices to help organizations achieve operational efficiency, scalability, and growth. Job Summary Gemba Concepts is seeking an experienced DevOps Engineer to join our high-performance team. The ideal candidate will be responsible for designing, implementing, and maintaining robust CI/CD pipelines, ensuring scalable cloud infrastructure, and supporting product and engineering teams in delivering reliable, secure, and efficient software. This role is pivotal in bridging development and operations for faster, automated delivery and seamless deployments. Role Overview We are looking for a skilled DevOps Engineer with 1 to 3 years of hands-on experience in designing, automating, and managing scalable, secure, and resilient infrastructure. The ideal candidate should have strong expertise in cloud platforms, CI/CD pipelines, and modern DevOps tools, with a passion for driving automation and operational excellence. Key Responsibilities </p><p>● Design, implement, and maintain Continuous Integration and Continuous Deployment (CI/CD) pipelines using tools like Jenkins, GitLab CI, or Azure DevOps.</p><p> ● Automate infrastructure provisioning and configuration using Infrastructure as Code tools (e.g., Terraform, Ansible, or CloudFormation). </p><p>● Manage and monitor cloud infrastructure (AWS, Azure, or GCP); optimize for high availability, scalability, and cost. Microsoft AZure preferred </p><p>● Oversee system security, perform vulnerability assessments, enforce compliance practices, and ensure disaster recovery readiness. </p><p>● Collaborate with development, QA, and operations teams to streamline build, test, release, and deployment workflows. </p><p>● Troubleshoot and resolve issues related to builds, deployments, performance, and infrastructure reliability. </p><p>● Implement and maintain system and application monitoring (e.g., Prometheus, Grafana, ELK stack). </p><p>● Document and continuously improve DevOps processes, standards, and best practices. </p><p>● Perform root cause analysis for escalated issues and provide resolution and Maintaining SOPs Require Skills and Qualifications. Qualifications &amp; Skills </p><p>● Bachelor’s degree in Engineering, or related field (or equivalent experience). </p><p>● Strong experience with Linux and Windows platforms. </p><p>● Hands-on expertise in CI/CD pipelines using Jenkins, GitLab CI, GitHub Actions, or Azure DevOps. </p><p>● Proficiency in cloud platforms (AWS, Azure, GCP) — Azure preferred. ● Solid experience with Docker and Kubernetes: ○ Building and optimizing Docker images. ○ Deploying and managing containerized applications. ○ Experience ",
+            "jobFactSummary": {
+             "roleTitle": "Devops Engineer",
+             "companyName": "Gemba Concepts",
+             "locations": "Bengaluru (Bangalore)",
+             "companyStage": "Bootstrapped",
+             "experience": "2 - 4 years",
+             "postedDate": "2026-11-19T10:48:37.853Z",
+             "postedDateLabel": "Posted 19 Nov 2026"
+            },
+            "createdBy": {
+             "name": "Test Recruiter 4"
+            }
+           },
+           {
+            "_id": "6afea6177b5a464217cc446c",
+            "headline": "Principal Architect",
+            "companyDetails": {
+             "name": "Ai "
+            },
+            "locations": [],
+            "locationsText": "Remote only",
+            "expRange": {
+             "min": 12,
+             "maxInternal": 24,
+             "max": 24,
+             "minVanity": 12,
+             "maxVanity": 24
+            },
+            "remoteType": "remote_only",
+            "publicUrl": "https://cutshort.io/job/Principal-Architect-Talentojcom-ZFqyAt9L",
+            "salaryRangeText": "₹1L - ₹10L / yr",
+            "sanitizedComment": "<p>Key Responsibilities</p><p><br /></p><p>• System Architecture: Own end-to-end architecture for scalable, high-performance and cost-</p><p>efficient systems.</p><p><br /></p><p>• SaaS Architecture: Design and optimize multi-tenant SaaS platforms with configurable</p><p>frameworks.</p><p>• Cloud Optimization: Lead AWS infrastructure, compute resource and cloud cost optimization</p><p>initiatives.</p><p>• Data Engineering: Architect high-scale distributed data pipelines for batch and real-time</p><p>workloads.</p><p>• Self-Service Platforms: Design self-service capabilities such as workflow designers, rules</p><p>engines and reporting systems.</p><p>• GenAI Adoption: Drive LLM integration, agentic workflows and AI-powered engineering</p><p>automation.</p><p>• Technical Leadership: Guide engineering teams on microservices, distributed systems and</p><p>cloud-native architecture.</p><p>• Architectural Governance: Lead Architecture Review Council (ARC), establish standards and</p><p>drive architectural reviews.</p><p>• Hands-on Execution: Develop technical prototypes and POCs to validate architectural</p><p>decisions.</p><p>• Stakeholder Management: Drive technical decisions, manage architectural trade-offs and</p><p>optimize enterprise technology TCO.</p><p>• Qualifications &amp; Skills</p><p>• Education: Bachelor's degree in Computer Science, Engineering or a related field.</p><p><br /></p><p>• Experience: 12+ years of hands-on experience in System Architecture, Cloud Engineering,</p><p>Data Engineering or Technical Leadership.</p><p>Technical Skills:</p><p>• Strong hands-on expertise in AWS, including EKS, IAM, Lambda and Networking.</p><p>• Experience in multi-tenant SaaS architecture and configurable platforms.</p><p>• Strong understanding of distributed systems, microservices, event-driven architecture and</p><p>caching.</p><p>• Expert-level Java and strong Python programming skills.</p><p>• Knowledge of JavaScript/TypeScript and Kotlin.</p><p>• Experience with Kubernetes, Docker, Terraform and CI/CD.</p><p>• Hands-on knowledge of AI/ML model execution, inference performance and cost</p><p>optimization.</p><p>• Experience integrating GenAI, LLMs and agentic workflows into the software development</p><p>lifecycle.</p><p>• Strong experience in architectural governance and technical decision-making.</p><p>• Experience in stakeholder management and financial/TCO analysis.</p>",
+            "jobFactSummary": {
+             "roleTitle": "Principal Architect",
+             "companyName": "Ai ",
+             "locations": "Remote only",
+             "remotePolicy": "Remote only",
+             "experience": "12 - 24 years",
+             "salary": "₹1L - ₹10L / yr",
+             "postedDate": "2026-11-19T07:32:39.690Z",
+             "postedDateLabel": "Posted 19 Nov 2026"
+            },
+            "createdBy": {
+             "name": "Test Recruiter 5"
+            }
+           }
+          ],
+          "liveJobCount": 4357
+         }
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ }
+}

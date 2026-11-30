@@ -57,3 +57,7 @@ desktop.ini
 .vscode/
 *.swp
 *.log
+
+# ---------------------------------------------------------------- local tooling
+graphify-out/
+.graphifyignore

@@ -14,7 +14,7 @@ from jobscout.db.models import Account, Contact, EmailOutreach, EmailStatus, Pla
 from jobscout.db.session import new_session
 
 app = typer.Typer(help="Crawl hiring posts, store recruiter contacts, send outreach emails.", no_args_is_help=True)
-db_app = typer.Typer(help="Database migrations.", no_args_is_help=True)
+db_app = typer.Typer(help="Database: migrations, size, cleanup.", no_args_is_help=True)
 account_app = typer.Typer(help="Manage connected platform accounts.", no_args_is_help=True)
 posts_app = typer.Typer(help="Browse scraped posts.", no_args_is_help=True)
 contacts_app = typer.Typer(help="Browse / export contacts.", no_args_is_help=True)
@@ -114,6 +114,66 @@ def db_upgrade():
 
     upgrade()
     console.print("[green]Database is up to date.[/green]")
+
+
+def _mb(n: int) -> str:
+    if n >= 1024 * 1024:
+        return f"{n / 1024 / 1024:.1f} MB"
+    return f"{n / 1024:.0f} KB" if n >= 1024 else "< 1 KB"
+
+
+@db_app.command("size")
+def db_size(limit_mb: int = typer.Option(1024, "--limit-mb", envvar="DB_SIZE_LIMIT_MB",
+                                          help="Your plan's storage, to show how much is used.")):
+    """How much space the database uses, per table, against your plan's limit."""
+    from jobscout.db.cleanup import size_report
+
+    with new_session() as s:
+        total, tables = size_report(s)
+    pct = total / (limit_mb * 1024 * 1024) * 100
+    console.print(f"Database: [bold]{_mb(total)}[/bold] of {limit_mb} MB ({pct:.1f}%). "
+                  "About 8 MB of any database is PostgreSQL's own system tables.")
+    t = Table("Table", "Size", "Rows")
+    for name, size, rows in tables:
+        t.add_row(name, _mb(size), str(rows))
+    console.print(t)
+
+
+@db_app.command("cleanup")
+def db_cleanup(
+    older_than: int = typer.Option(None, "--older-than", min=1,
+                                   help="Also remove posts saved more than this many days ago."),
+    yes: bool = typer.Option(False, "--yes", "-y", help="Delete without asking (after showing what goes)."),
+):
+    """Remove data jobscout doesn't need: posts and contacts with no email or phone, searches that saved
+    nothing, failed / dry-run auto-apply rows, expired logins and, with --older-than, old posts.
+    Contacts you've emailed (or drafted for) and their posts are always kept."""
+    from sqlalchemy import text as sql
+
+    from jobscout.db.cleanup import delete_items, find
+    from jobscout.db.session import get_engine
+
+    with new_session() as s:
+        items = find(s, older_than)
+        todo = [i for i in items if i.ids]
+        t = Table("What", "Rows", "Space")
+        for i in items:
+            t.add_row(i.label, str(len(i.ids)), _mb(i.bytes) if i.ids else "-")
+        console.print(t)
+        if not todo:
+            console.print("[green]Nothing to clean up.[/green]")
+            return
+        total = sum(i.bytes for i in todo)
+        console.print(f"Frees about [bold]{_mb(total)}[/bold] (plus their index entries).")
+        if not yes and not typer.confirm("Delete these rows? This can't be undone.", default=False):
+            console.print("Nothing deleted.")
+            return
+        done = delete_items(s, todo)
+    # Postgres reuses freed space after VACUUM; the disk file itself only shrinks with VACUUM FULL.
+    with get_engine().connect().execution_options(isolation_level="AUTOCOMMIT") as c:
+        for table in {i.table.__tablename__ for i in todo}:
+            c.execute(sql(f"VACUUM (ANALYZE) {table}"))
+    console.print(f"[green]Deleted {sum(done.values())} rows.[/green] The space is reused for new data.")
 
 
 @db_app.command("revision")

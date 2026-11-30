@@ -32,6 +32,7 @@ from jobscout.web.auth import profile_router
 from jobscout.web.auth import router as auth_router
 from jobscout.web.email_api import router as email_router
 from jobscout.web.apply_api import router as apply_router
+from jobscout.web.links_api import router as links_router
 from jobscout.web.telegram_api import router as telegram_router
 from jobscout.web.jobs import Job, manager
 
@@ -57,8 +58,9 @@ app.include_router(profile_router)
 app.include_router(email_router)
 app.include_router(telegram_router)
 app.include_router(apply_router)
+app.include_router(links_router)
 Me = Depends(current_user)
-BROWSER_JOBS = ("scrape", "login", "apply")  # share the browser profiles: one at a time
+BROWSER_JOBS = ("scrape", "login", "apply", "links")  # share the browser profiles: one at a time
 
 
 def _own(obj, user: User, what: str):
@@ -69,7 +71,7 @@ def _own(obj, user: User, what: str):
 
 
 def _uses_browser(job: Job) -> bool:
-    return job.kind in ("login", "apply") or (job.kind == "scrape" and job.params.get("source", "linkedin") != "telegram")
+    return job.kind in ("login", "apply", "links") or (job.kind == "scrape" and job.params.get("source", "linkedin") != "telegram")
 
 
 def _check_server_capacity() -> None:
@@ -195,7 +197,8 @@ class ScrapeIn(BaseModel):
     account_ids: list[int] | None = None
     headless: bool = False
     # Telegram / job-board sources (ignored for LinkedIn). Naukri / Indeed use an account when one is connected.
-    source: Literal["linkedin", "telegram", "naukri", "indeed"] = "linkedin"
+    source: Literal["linkedin", "telegram", "naukri", "indeed", "foundit", "instahyre", "cutshort", "wellfound", "all"] = "linkedin"
+    sites: list[Literal["linkedin", "naukri", "indeed", "foundit", "instahyre", "cutshort", "wellfound", "telegram"]] | None = None  # "all": order
     keywords: list[str] = Field(default=[], max_length=30)
     channel_ids: list[int] | None = None
     exp_min: int | None = Field(default=None, ge=0, le=50)
@@ -221,7 +224,7 @@ def start_scrape(body: ScrapeIn, user: User = Me):
         if not [t for t in normalise_tags(body.tags) if t != HIRING_TAG]:
             raise HTTPException(422, "Add at least one role hashtag.")
         _check_server_capacity()
-    if body.source in ("naukri", "indeed"):
+    if body.source in BOARD_SOURCES or body.source == "all":
         from jobscout.pipeline.telegram import normalise_keywords
 
         if not normalise_keywords(body.keywords):
@@ -233,7 +236,9 @@ def start_scrape(body: ScrapeIn, user: User = Me):
         raise HTTPException(422, str(e))
     if body.source == "telegram":
         return _start_telegram_scrape(body, dr, user)
-    if body.source in ("naukri", "indeed"):
+    if body.source == "all":
+        return _start_chain_scrape(body, dr, user)
+    if body.source in BOARD_SOURCES:
         return _start_board_scrape(body, dr, user, Platform(body.source))
 
     def target(job: Job) -> None:
@@ -280,6 +285,37 @@ def _start_telegram_scrape(body: ScrapeIn, dr, user: User):
                   "collected": res.collected, "limit": body.limit, "stop_reason": res.stop_reason,
                   "skipped": res.skipped, "failed_accounts": res.failed_accounts,
                   "unprocessed_tags": [], "stopped": res.stopped})
+
+    return manager.start("scrape", body.model_dump(mode="json"), target, user_id=user.id).summary()
+
+
+BOARD_SOURCES = ("naukri", "indeed", "foundit", "instahyre", "cutshort", "wellfound")
+
+
+def _start_chain_scrape(body: ScrapeIn, dr, user: User):
+    """"All sites": LinkedIn, then the job boards, then Telegram, until the target is reached."""
+    from jobscout.pipeline.chain import DEFAULT_ORDER
+
+    sites = list(dict.fromkeys(body.sites or DEFAULT_ORDER))
+
+    def target(job: Job) -> None:
+        from jobscout.pipeline.chain import run_chain
+
+        job.emit({"type": "start", "source": "all", "unit": "contacts", "sites": sites, "limit": body.limit,
+                  "date_range": {"label": dr.label, "start": _iso(dr.start), "end": _iso(dr.end)}})
+
+        def progress(r):
+            job.emit({"type": "progress", "scanned": r.scanned, "saved": r.saved, "collected": r.collected,
+                      "limit": body.limit})
+
+        res = run_chain(user_id=user.id, keywords=body.keywords, date_range=dr, limit=body.limit, sites=sites,
+                        exp_min=body.exp_min, exp_max=body.exp_max, location=body.location, work_types=body.work_types,
+                        headless=body.headless, use_ai=user.is_paid, on_progress=progress, on_event=job.emit,
+                        should_stop=lambda: job.stop_requested)
+        job.emit({"type": "summary", "run_id": res.run_id, "run_ids": res.run_ids, "scanned": res.scanned,
+                  "saved": res.saved, "collected": res.collected, "limit": body.limit, "stop_reason": res.stop_reason,
+                  "skipped": res.skipped, "failed_accounts": res.failed_accounts, "unprocessed_tags": [],
+                  "stopped": res.stopped, "sites": [o.as_dict() for o in res.sites]})
 
     return manager.start("scrape", body.model_dump(mode="json"), target, user_id=user.id).summary()
 
@@ -369,6 +405,73 @@ def start_apply(body: ApplyIn, user: User = Me):
                   "stopped": res.stopped})
 
     return manager.start("apply", body.model_dump(mode="json"), target, user_id=user.id).summary()
+
+
+class LinksIn(BaseModel):
+    sources: list[Literal["linkedin", "naukri", "indeed"]] = Field(min_length=1, max_length=3)
+    keywords: list[str] = Field(min_length=1, max_length=30)
+    date_filter: str = "last-7d"
+    date_from: date | None = None
+    date_to: date | None = None
+    limit: int = Field(25, ge=1, le=100)   # per site
+    exp_min: int | None = Field(default=None, ge=0, le=50)
+    exp_max: int | None = Field(default=None, ge=0, le=50)
+    location: str | None = Field(default=None, max_length=200)
+    work_types: list[Literal["remote", "hybrid", "on-site"]] = []
+    headless: bool = False
+
+
+@app.post("/api/links")
+def start_links(body: LinksIn, user: User = Me):
+    """Search the ticked sites and save every matching job with its apply link (see pipeline/links.py)."""
+    from jobscout.pipeline.links import DatabaseNotReady, check_table, preflight
+    from jobscout.pipeline.telegram import normalise_keywords
+
+    if manager.running(BROWSER_JOBS, user_id=user.id):
+        raise HTTPException(409, "Another job is running. Wait for it to finish.")
+    if not normalise_keywords(body.keywords):
+        raise HTTPException(422, "Add at least one job title or skill to search for.")
+    if body.exp_min is not None and body.exp_max is not None and body.exp_min > body.exp_max:
+        raise HTTPException(422, "Minimum experience can't be more than the maximum.")
+    try:
+        dr = resolve(body.date_filter, body.date_from, body.date_to)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    platforms = [Platform(s) for s in dict.fromkeys(body.sources)]
+    with new_session() as s:
+        try:
+            check_table(s)
+        except DatabaseNotReady as e:
+            raise HTTPException(503, str(e))
+        problem = preflight(s, user.id, platforms)
+    if problem:
+        raise HTTPException(422, problem)
+    _check_server_capacity()
+    total_limit = body.limit * len(platforms)
+
+    def target(job: Job) -> None:
+        from jobscout.pipeline.links import run_link_search
+
+        job.emit({"type": "start", "source": "links", "sources": [p.value for p in platforms], "unit": "jobs",
+                  "date_range": {"label": dr.label, "start": _iso(dr.start), "end": _iso(dr.end)},
+                  "limit": total_limit})
+
+        def progress(r):
+            job.emit({"type": "progress", "scanned": r.scanned, "saved": r.saved, "collected": r.collected,
+                      "limit": total_limit})
+
+        res = run_link_search(user_id=user.id, platforms=platforms, keywords=body.keywords, date_range=dr,
+                              limit=body.limit, exp_min=body.exp_min, exp_max=body.exp_max, location=body.location,
+                              work_types=body.work_types, headless=body.headless, on_progress=progress,
+                              on_event=job.emit, should_stop=lambda: job.stop_requested)
+        t = res.total
+        job.emit({"type": "summary", "run_id": t.run_id, "run_ids": res.run_ids,
+                  "sites": [x.as_dict() for x in res.sites], "scanned": t.scanned, "saved": t.saved,
+                  "collected": t.collected, "limit": total_limit, "stop_reason": res.stop_reason,
+                  "skipped": t.skipped, "failed_accounts": t.failed_accounts, "unprocessed_tags": [],
+                  "stopped": t.stopped})
+
+    return manager.start("links", body.model_dump(mode="json"), target, user_id=user.id).summary()
 
 
 @app.get("/api/jobs/current")
