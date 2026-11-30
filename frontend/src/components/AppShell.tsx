@@ -1,6 +1,6 @@
 "use client";
 
-import { House, LogOut, Mail, Menu, Search, Send, Settings, Users, X, type LucideIcon } from "lucide-react";
+import { House, Link2, LogOut, Mail, Menu, Search, Send, Settings, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -26,6 +26,7 @@ const NAV: NavItem[] = [
   { href: "/search", label: "Find leads", icon: Search },
   { href: "/contacts", label: "Contacts", icon: Users },
   { href: "/apply", label: "Auto apply", icon: Send },
+  { href: "/links", label: "Job links", icon: Link2 },
   { href: "/emails", label: "Emails", icon: Mail, paid: true },
 ];
 

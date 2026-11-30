@@ -22,7 +22,17 @@ from playwright.sync_api import BrowserContext, Page
 from jobscout.browser.manager import pause
 from jobscout.db.models import Platform
 from jobscout.extract.dates import DateRange, now
-from jobscout.scrapers.base import BoardBlocked, JobListing, html_to_text
+from jobscout.scrapers.base import (
+    EASY_APPLY,
+    EXTERNAL,
+    UNKNOWN,
+    BoardBlocked,
+    JobListing,
+    follow_url,
+    html_to_text,
+    is_own_host,
+    target_from_href,
+)
 
 log = logging.getLogger(__name__)
 
@@ -44,6 +54,10 @@ LOGIN_SUBMIT = "button[type='submit']"
 CHECK_URL = f"{BASE}/jobs?q=python&fromage=1"   # any search: its data says whether we're logged in
 MANUAL_LOGIN_TIMEOUT_S = 5 * 60
 WORK_MODEL = {"REMOTE_ALWAYS": "remote", "REMOTE_HYBRID": "hybrid"}
+# "Apply on company site": a button whose href is Indeed's redirect (/applystart?jk=...)
+OWN_HOSTS = ("indeed.com",)
+COMPANY_SITE_LINK = ("#applyButtonLinkContainer [href], [data-testid='applyButtonLinkContainer'] [href], "
+                     "a[href*='/applystart'], button[href*='/applystart']")
 
 _CARDS_JS = """
 () => {
@@ -251,9 +265,10 @@ class IndeedScraper:
                 return
             yield from parse_results(data["results"], keyword)
 
-    def fetch_description(self, listing: JobListing) -> str:
+    def _load_job(self, listing: JobListing) -> None:
+        """Open the job page and fill in the full description."""
         if not listing.url:
-            return listing.description
+            return
         self._goto(listing.url)
         text = ""
         try:
@@ -267,5 +282,36 @@ class IndeedScraper:
                     break
             except Exception:  # noqa: BLE001
                 continue
+        if text:
+            listing.description = text
+
+    def fetch_description(self, listing: JobListing) -> str:
+        self._load_job(listing)
         pause(1, 2.5)
-        return text or listing.description
+        return listing.description
+
+    def apply_link(self, listing: JobListing) -> tuple[str | None, str]:
+        """(company-site URL, apply type) for a job; also fills in its full description.
+        "Easily apply" jobs are applied to on Indeed: no outside URL. Otherwise the page's
+        "Apply on company site" link is followed to the company's page; if that doesn't load, the
+        Indeed redirect link is kept (it still takes you there)."""
+        self._load_job(listing)
+        if listing.easy_apply:
+            pause(1, 2.5)
+            return None, EASY_APPLY
+        href = None
+        try:
+            el = self.page.locator(COMPANY_SITE_LINK).first
+            if el.count():
+                href = el.get_attribute("href", timeout=3_000)
+        except Exception:  # noqa: BLE001
+            href = None
+        if href and href.startswith("/"):
+            href = BASE + href
+        url = target_from_href(href, OWN_HOSTS)
+        if not url and href and is_own_host(href, OWN_HOSTS):
+            url = follow_url(self.ctx, href, OWN_HOSTS) or href
+        pause(1, 2.5)
+        if url:
+            return url, EXTERNAL
+        return None, UNKNOWN

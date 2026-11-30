@@ -308,3 +308,35 @@ class Application(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+# ---------------------------------------------------------------- job links
+class JobLink(Base):
+    """A job found by a "Job links" search, with where to apply. Unique per user + site + job.
+
+    `job_url` is the job's page on the site; `apply_url` is the company / ATS page when the job is
+    applied to off-site (None for Easy Apply jobs, or when it couldn't be found)."""
+
+    __tablename__ = "job_links"
+    __table_args__ = (
+        UniqueConstraint("user_id", "platform", "external_id", name="uq_job_links_user_platform_external_id"),
+        Index("ix_job_links_user_created", "user_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = _owner()
+    platform: Mapped[Platform] = mapped_column(_pg_enum(Platform, "platform"))
+    external_id: Mapped[str] = mapped_column(Text)
+    job_url: Mapped[str | None] = mapped_column(Text)
+    apply_url: Mapped[str | None] = mapped_column(Text)
+    apply_type: Mapped[str] = mapped_column(Text, default="unknown", server_default="unknown")  # easy_apply | external | unknown
+    title: Mapped[str | None] = mapped_column(Text)
+    company: Mapped[str | None] = mapped_column(Text)
+    location: Mapped[str | None] = mapped_column(Text)
+    experience: Mapped[str | None] = mapped_column(Text)
+    salary: Mapped[str | None] = mapped_column(Text)
+    work_mode: Mapped[str | None] = mapped_column(Text)
+    posted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    keyword: Mapped[str | None] = mapped_column(Text)
+    run_id: Mapped[int | None] = mapped_column(ForeignKey("scrape_runs.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

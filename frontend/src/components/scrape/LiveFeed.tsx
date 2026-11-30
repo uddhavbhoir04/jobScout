@@ -3,9 +3,10 @@
 import { Check, ChevronDown, Copy, ExternalLink, SearchCheck, Square } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { API_URL, type JobEvent, type JobStatus, type LogEvent, type PostEvent, type ProgressEvent, type SummaryEvent } from "@/lib/api";
+import { API_URL, linksExcelUrl, type JobEvent, type JobStatus, type LogEvent, type PostEvent, type ProgressEvent, type SummaryEvent } from "@/lib/api";
 import { Badge, Button, buttonClass, Card, cn, EmptyState, Notice, Segmented, Spinner } from "../ui";
 import { QAList, STATUS as APPLY_STATUS } from "../apply/ApplicationsList";
+import { APPLY_TYPE } from "../links/LinksList";
 
 const SITE: Record<string, string> = {
   linkedin: "LinkedIn", telegram: "Telegram", naukri: "Naukri", indeed: "Indeed",
@@ -14,8 +15,9 @@ const SITE: Record<string, string> = {
 /** "All sites" searches: one event when a site starts and one when it's done. */
 type SiteEvent = JobEvent & { type: "site"; status: "start" | "done"; site: string; name: string; index?: number; total?: number;
   collected?: number; stop_reason?: string; skipped?: boolean; run_id?: number | null };
-/** What a run collects: LinkedIn/Telegram contacts, Naukri/Indeed jobs with an email, or auto-apply applications. */
-type Unit = "contacts" | "jobs" | "applications";
+/** What a run collects: LinkedIn/Telegram contacts, Naukri/Indeed jobs with an email, auto-apply applications,
+ *  or job links (every matching job, with where to apply). */
+type Unit = "contacts" | "jobs" | "applications" | "links";
 
 const STOP_REASON: Record<string, string> = {
   "target reached": "Found all the contacts you asked for.",
@@ -31,6 +33,13 @@ function reasonText(summary: SummaryEvent, telegram: boolean, source: string, un
     if (summary.stop_reason === "target reached") return "Sent all the applications you asked for.";
     if (summary.stop_reason === "stopped by you") return "You stopped auto apply.";
     return summary.stop_reason.charAt(0).toUpperCase() + summary.stop_reason.slice(1) + ".";
+  }
+  if (unit === "links") {
+    if (summary.stop_reason === "target reached") return "Found all the jobs you asked for.";
+    if (summary.stop_reason === "stopped by you") return "You stopped the search.";
+    const sites = summary.sites ?? [];
+    if (sites.length > 0 && sites.every((x) => x.stop_reason === "target reached")) return "Found all the jobs you asked for on every site.";
+    return "Done. How each site went is listed above.";
   }
   if (unit === "jobs") {
     if (summary.stop_reason === "target reached") return "Found all the jobs you asked for.";
@@ -94,7 +103,9 @@ export function LiveFeed({
     );
   }
 
-  const unit = ((start?.unit as Unit | undefined) ?? "contacts") as Unit;
+  const startUnit = ((start?.unit as Unit | undefined) ?? "contacts") as Unit;
+  const unit: Unit = start?.source === "links" ? "links" : startUnit;
+  const linkSites = ((start?.sources as string[] | undefined) ?? []).map((s) => SITE[s] ?? s);
   const source = (start?.source as string | undefined) ?? "linkedin";
   // auto apply: jobs left for you ("needs you") and failures belong with the results, not the skipped list
   const isResult = (p: PostEvent) => p.status === "saved" || p.apply_status === "needs_you" || p.apply_status === "failed";
@@ -123,7 +134,8 @@ export function LiveFeed({
             {unit === "applications"
               ? running ? `Applying on ${SITE[source]}${start?.dry_run ? " (dry run)" : ""}` : status === "done" ? "Auto apply finished" : status === "stopped" ? "Auto apply stopped" : "Auto apply failed"
               : running
-                ? source === "all" && currentSite
+                ? unit === "links" ? `Finding job links on ${linkSites.join(", ")}`
+                : source === "all" && currentSite
                   ? `Searching ${currentSite.name} (${currentSite.index} of ${currentSite.total})`
                   : `Searching ${SITE[source] ?? "LinkedIn"}`
                 : status === "done" ? "Search finished" : status === "stopped" ? "Search stopped" : "Search failed"}
@@ -140,7 +152,7 @@ export function LiveFeed({
           <span className="text-2xl font-semibold tabular-nums text-ink">{collected}</span>
           {limit > 0 && <span className="tabular-nums"> of {limit}</span>}{" "}
           {unit === "applications" ? (start?.dry_run ? "applications filled (not sent)" : "applications sent")
-            : unit === "jobs" ? "jobs with an email saved" : "new contacts found"}
+            : unit === "jobs" ? "jobs with an email saved" : unit === "links" ? "job links saved" : "new contacts found"}
           <span className="text-zinc-600"> · {scanned} {unit === "contacts" ? "posts" : "jobs"} checked</span>
         </p>
         {limit > 0 && (
@@ -150,6 +162,16 @@ export function LiveFeed({
           </div>
         )}
         {running && lastLog && <p className="mt-2 truncate text-[13px] text-zinc-600">{lastLog.message}</p>}
+        {unit === "links" && (summary?.sites?.length ?? 0) > 0 && (
+          <ul className="mt-3 space-y-1 text-[13px] text-zinc-700">
+            {summary!.sites!.map((x) => (
+              <li key={x.site}>
+                <span className="font-medium text-ink">{x.name}:</span> {x.collected} saved
+                {x.stop_reason && x.stop_reason !== "target reached" ? ` · ${x.stop_reason}` : ""}
+              </li>
+            ))}
+          </ul>
+        )}
         {source === "all" && finishedSites.length > 0 && (
           <ul className="mt-3 space-y-1 text-[13px] text-zinc-700">
             {finishedSites.map((e) => (
@@ -191,13 +213,16 @@ export function LiveFeed({
               ? running
                 ? unit === "applications" ? "Looking for Easy Apply jobs. Each application shows up here as it's sent."
                   : unit === "jobs" ? "Checking jobs. Jobs with an email show up here as soon as they're found."
+                  : unit === "links" ? "Checking jobs. Each matching job shows up here with its apply link."
                   : "Checking posts. Contacts show up here as soon as they're found."
-                : unit === "applications" ? "Nothing was applied to in this run." : unit === "jobs" ? "No jobs with an email were found." : "No contacts were found in this search."
+                : unit === "applications" ? "Nothing was applied to in this run." : unit === "jobs" ? "No jobs with an email were found."
+                : unit === "links" ? "No new matching jobs were found." : "No contacts were found in this search."
               : "No posts skipped."}
           </p>
         )}
         {visible.map((p) =>
           p.kind === "application" && p.apply_status !== "skipped" ? <ApplicationEvent key={p.seq} p={p} />
+            : p.kind === "link" && p.status === "saved" ? <LinkEvent key={p.seq} p={p} />
             : p.status === "saved" ? <SavedPost key={p.seq} p={p} /> : <SkippedPost key={p.seq} p={p} />,
         )}
       </div>
@@ -238,7 +263,17 @@ function SummaryBox({ summary, telegram, source, unit }: { summary: SummaryEvent
           <Link href="/apply?tab=applications" className={buttonClass("secondary", "sm")}>See all applications</Link>
         </div>
       )}
-      {unit !== "applications" && (summary.run_ids?.length ?? 0) > 1 && (
+      {unit === "links" && (
+        <div className="flex flex-wrap gap-2">
+          {summary.saved > 0 && (
+            <a href={linksExcelUrl({ runIds: summary.run_ids ?? [summary.run_id] })} className={buttonClass("secondary", "sm")}>
+              Download these job links (Excel)
+            </a>
+          )}
+          <Link href="/links?tab=saved" className={buttonClass("ghost", "sm")}>See all saved links</Link>
+        </div>
+      )}
+      {unit !== "applications" && unit !== "links" && (summary.run_ids?.length ?? 0) > 1 && (
         <div className="flex flex-wrap gap-2">
           {(summary.sites ?? []).filter((x) => x.run_id && x.collected > 0).map((x) => (
             <a key={x.run_id} href={`${API_URL}/api/contacts.xlsx?run_id=${x.run_id}`} className={buttonClass("secondary", "sm")}>
@@ -248,7 +283,7 @@ function SummaryBox({ summary, telegram, source, unit }: { summary: SummaryEvent
           <Link href="/contacts" className={buttonClass("ghost", "sm")}>Open Contacts</Link>
         </div>
       )}
-      {summary.saved > 0 && unit !== "applications" && (summary.run_ids?.length ?? 0) <= 1 && (
+      {summary.saved > 0 && unit !== "applications" && unit !== "links" && (summary.run_ids?.length ?? 0) <= 1 && (
         <div className="flex flex-wrap gap-2">
           <a href={`${API_URL}/api/contacts.xlsx?run_id=${summary.run_id}`} className={buttonClass("secondary", "sm")}>
             Download these contacts (Excel)
@@ -340,6 +375,32 @@ function ApplicationEvent({ p }: { p: PostEvent }) {
           {open && <QAList questions={p.questions!} />}
         </>
       )}
+    </article>
+  );
+}
+
+function LinkEvent({ p }: { p: PostEvent }) {
+  const type = APPLY_TYPE[p.apply_type ?? "unknown"];
+  return (
+    <article className="feed-in px-5 py-4">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        {p.site && <Badge dot={false}>{SITE[p.site] ?? p.site}</Badge>}
+        <Badge tone={type.tone}>{type.label}</Badge>
+        <span className="text-[15px] font-medium text-ink">{p.job_title}</span>
+        <span className="text-sm text-zinc-600">{[p.company, p.location, p.experience, p.salary, p.work_mode].filter(Boolean).join(" · ")}</span>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {p.apply_url && (
+          <a href={p.apply_url} target="_blank" rel="noreferrer" className={buttonClass("primary", "sm")}>
+            Apply on company site <ExternalLink className="h-3.5 w-3.5" aria-label="(opens in a new tab)" />
+          </a>
+        )}
+        {p.url && (
+          <a href={p.url} target="_blank" rel="noreferrer" className={buttonClass("secondary", "sm")}>
+            Open on {SITE[p.site ?? ""] ?? "the site"} <ExternalLink className="h-3.5 w-3.5" aria-label="(opens in a new tab)" />
+          </a>
+        )}
+      </div>
     </article>
   );
 }

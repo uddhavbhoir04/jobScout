@@ -148,3 +148,99 @@ class PageScraper:
 
     def fetch_description(self, listing: "JobListing") -> str:
         return listing.description
+
+
+# ---------------------------------------------------------------- apply links ("Job links" search)
+EASY_APPLY, EXTERNAL, UNKNOWN = "easy_apply", "external", "unknown"
+_URL_PARAMS = ("url", "dest", "destination", "target", "redirect", "redirectUrl", "u")
+
+
+def target_from_href(href: str | None, own_hosts: tuple[str, ...] = ()) -> str | None:
+    """The real destination of a link: a redirect link's `url=` (or similar) parameter if it has one,
+    else the link itself when it already points off the job board. None if it stays on the board."""
+    from urllib.parse import parse_qs, urlparse
+
+    if not href or not href.startswith("http"):
+        return None
+    qs = parse_qs(urlparse(href).query)
+    for key in _URL_PARAMS:
+        for v in qs.get(key, []):
+            if v.startswith("http") and not is_own_host(v, own_hosts):
+                return v
+    return None if is_own_host(href, own_hosts) else href
+
+
+def is_own_host(url: str, own_hosts: tuple[str, ...]) -> bool:
+    from urllib.parse import urlparse
+
+    host = (urlparse(url).hostname or "").lower()
+    return any(host == h or host.endswith("." + h) for h in own_hosts)
+
+
+def find_url_in_json(obj, keys: tuple[str, ...], own_hosts: tuple[str, ...] = ()) -> str | None:
+    """The first http(s) value under one of `keys` (case-insensitive), anywhere in a JSON value."""
+    wanted = {k.lower() for k in keys}
+    stack = [obj]
+    while stack:
+        v = stack.pop(0)
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if (k.lower() in wanted and isinstance(x, str) and x.startswith("http")
+                        and not is_own_host(x, own_hosts)):
+                    return x
+            stack.extend(v.values())
+        elif isinstance(v, list):
+            stack.extend(v)
+    return None
+
+
+def _settle(page, own_hosts: tuple[str, ...], wait_ms: int) -> str | None:
+    """Wait for a just-opened tab to get through its redirects and leave the job board."""
+    import time as _time
+
+    deadline = _time.monotonic() + wait_ms / 1000
+    url = ""
+    while _time.monotonic() < deadline:
+        url = page.url or ""
+        if url.startswith("http") and not is_own_host(url, own_hosts):
+            return url
+        page.wait_for_timeout(400)
+    return url if url.startswith("http") and not is_own_host(url, own_hosts) else None
+
+
+def follow_click(page, locator, own_hosts: tuple[str, ...], wait_ms: int = 10_000) -> str | None:
+    """Click an "Apply on company site" button that opens a new tab; the tab's final URL (the tab is
+    closed again). None if no tab opened or it never left the job board."""
+    try:
+        with page.context.expect_page(timeout=wait_ms) as info:
+            locator.click(timeout=5_000)
+        tab = info.value
+    except Exception:  # noqa: BLE001 - no new tab
+        return None
+    try:
+        return _settle(tab, own_hosts, wait_ms)
+    except Exception:  # noqa: BLE001
+        return None
+    finally:
+        try:
+            tab.close()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def follow_url(ctx, url: str, own_hosts: tuple[str, ...], wait_ms: int = 10_000) -> str | None:
+    """Open a redirecting link (e.g. Indeed's /applystart) in a new tab; where it ends up, off the board."""
+    tab = ctx.new_page()
+    try:
+        try:
+            tab.goto(url, wait_until="commit", timeout=wait_ms)
+        except Exception:  # noqa: BLE001 - a slow company site still tells us where it is
+            pass
+        return _settle(tab, own_hosts, wait_ms)
+    except Exception:  # noqa: BLE001
+        return None
+    finally:
+        try:
+            tab.close()
+        except Exception:  # noqa: BLE001
+            pass
