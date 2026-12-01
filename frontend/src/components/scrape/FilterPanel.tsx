@@ -122,6 +122,8 @@ export function FilterPanel({
           id="roles"
           value={f.tags}
           onChange={(v) => patch({ tags: v.filter((t) => t !== HIRING_TAG) })}
+          exclude={[HIRING_TAG]}
+          excludeNote={`${HIRING_TAG} is added for you`}
           disabled={running}
           suggestions={SUGGESTED_ROLES}
           placeholder="#pythondeveloper"

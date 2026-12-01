@@ -340,3 +340,127 @@ class JobLink(Base):
     keyword: Mapped[str | None] = mapped_column(Text)
     run_id: Mapped[int | None] = mapped_column(ForeignKey("scrape_runs.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ---------------------------------------------------------------- bulk mailer
+# Ported from the standalone job-mailer tool: upload a recruiter list (PDF/Excel/CSV/paste or scraped
+# contacts), fill one HTML template with {{placeholders}} and send it from the user's Gmail as a paced
+# campaign. Everything is per user; the Gmail login, resume and daily cap come from EmailSettings.
+class MailerRecipient(Base):
+    """One application email to send. Unique per user + (email, company, title) via dedupe_key."""
+
+    __tablename__ = "mailer_recipients"
+    __table_args__ = (
+        UniqueConstraint("user_id", "dedupe_key", name="uq_mailer_recipients_user_dedupe"),
+        Index("ix_mailer_recipients_user_status", "user_id", "status"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    sno: Mapped[str | None] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text, default="", server_default="")
+    email: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text, default="", server_default="")
+    company: Mapped[str] = mapped_column(Text, default="", server_default="")
+    dedupe_key: Mapped[str] = mapped_column(String(64))
+    is_valid_email: Mapped[bool] = mapped_column(default=True, server_default=text("true"))
+    validation_error: Mapped[str | None] = mapped_column(Text)
+    # pending | queued | sending | sent | failed | unsubscribed
+    status: Mapped[str] = mapped_column(String(20), default="pending", server_default="pending")
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    last_error: Mapped[str | None] = mapped_column(Text)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    message_id: Mapped[str | None] = mapped_column(Text)
+    dry_run_sent: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    source: Mapped[str | None] = mapped_column(Text)  # "upload:<file>" | "manual" | "scraped" | "job-mailer"
+    contact_id: Mapped[int | None] = mapped_column(ForeignKey("contacts.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class MailerSuppression(Base):
+    """Do-not-contact list (unsubscribes)."""
+
+    __tablename__ = "mailer_suppressions"
+    __table_args__ = (UniqueConstraint("user_id", "email", name="uq_mailer_suppressions_user_email"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    email: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class MailerTemplate(Base):
+    __tablename__ = "mailer_templates"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
+    subject: Mapped[str] = mapped_column(Text)
+    body_html: Mapped[str] = mapped_column(Text)
+    body_text: Mapped[str] = mapped_column(Text, default="", server_default="")  # empty = generated from HTML
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class MailerSettings(Base):
+    """Pacing for bulk campaigns. Gmail login, sender name and daily cap live in EmailSettings."""
+
+    __tablename__ = "mailer_settings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
+    sender_phone: Mapped[str | None] = mapped_column(Text)
+    delay_ms: Mapped[int] = mapped_column(Integer, default=30000, server_default=text("30000"))
+    batch_size: Mapped[int] = mapped_column(Integer, default=20, server_default=text("20"))
+    batch_pause_ms: Mapped[int] = mapped_column(Integer, default=120000, server_default=text("120000"))
+    dry_run: Mapped[bool] = mapped_column(default=True, server_default=text("true"))
+    pending_ocr_path: Mapped[str | None] = mapped_column(Text)
+    pending_ocr_name: Mapped[str | None] = mapped_column(Text)
+    duplicates_total: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class MailerCampaign(Base):
+    __tablename__ = "mailer_campaigns"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    status: Mapped[str] = mapped_column(String(20), default="running", server_default="running")  # running|paused|stopped|completed
+    total: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    sent: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    failed: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    skipped: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    dry_run: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    recipient_ids: Mapped[list[int]] = mapped_column(ARRAY(Integer), server_default=text("'{}'"))
+    job_id: Mapped[str | None] = mapped_column(String(32))
+    note: Mapped[str | None] = mapped_column(Text)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class MailerLog(Base):
+    """One row per send attempt (sent / failed / skipped / retry / deferred)."""
+
+    __tablename__ = "mailer_logs"
+    __table_args__ = (Index("ix_mailer_logs_user_created", "user_id", "created_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    recipient_id: Mapped[int | None] = mapped_column(ForeignKey("mailer_recipients.id", ondelete="SET NULL"))
+    campaign_id: Mapped[int | None] = mapped_column(ForeignKey("mailer_campaigns.id", ondelete="SET NULL"))
+    email: Mapped[str] = mapped_column(Text)
+    company: Mapped[str | None] = mapped_column(Text)
+    title: Mapped[str | None] = mapped_column(Text)
+    subject: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20))
+    error: Mapped[str | None] = mapped_column(Text)
+    message_id: Mapped[str | None] = mapped_column(Text)
+    dry_run: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    attempt: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

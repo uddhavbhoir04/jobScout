@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     email_min_delay: int = 30
     email_max_delay: int = 90
     max_send_attempts: int = 3
+    # bulk mailer (Emails → Bulk mailer)
+    mailer_validate_mx: bool = False     # also check that each email domain has a mail server (DNS lookup)
+    mailer_force_dry_run: bool = False   # safety switch: never really send bulk emails from this server
     resume_path: str = ""
     profile_path: str = "PROFILE.md"
     # Mail server. Gmail by default; tests point this at a local fake SMTP server.

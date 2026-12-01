@@ -236,6 +236,17 @@ export type EmailJobEvent = JobEvent & {
   source?: string;
 };
 
+/** FastAPI's validation errors ([{loc, msg}, ...]) as a readable sentence. */
+function validationText(detail: unknown): string {
+  if (!Array.isArray(detail)) return JSON.stringify(detail);
+  return detail
+    .map((d: { loc?: unknown[]; msg?: string }) => {
+      const field = String((d.loc ?? []).filter((x) => x !== "body").join(" ")).replace(/_/g, " ");
+      return field ? `${field}: ${d.msg ?? "invalid"}` : d.msg ?? "invalid";
+    })
+    .join("; ");
+}
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
@@ -252,7 +263,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     let message = res.status >= 500 ? BACKEND_DOWN : res.statusText;
     try {
       const body = await res.json();
-      if (body.detail) message = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
+      if (body.detail) message = typeof body.detail === "string" ? body.detail : validationText(body.detail);
     } catch {}
     if (res.status === 401 && !path.startsWith("/api/auth/")) {
       window.dispatchEvent(new Event(UNAUTHORIZED_EVENT)); // session expired: back to login
@@ -350,3 +361,104 @@ export function linksExcelUrl(params: { runIds?: number[]; platform?: string; ap
   const qs = sp.toString();
   return `${API_URL}/api/links.xlsx${qs ? `?${qs}` : ""}`;
 }
+
+/* ------------------------------------------------------------------ bulk mailer (Emails → Bulk mailer) */
+export type MailerStatus = "pending" | "queued" | "sending" | "sent" | "failed" | "unsubscribed";
+
+export type MailerRecipient = {
+  id: number;
+  sno: string | null;
+  name: string;
+  email: string;
+  title: string;
+  company: string;
+  is_valid_email: boolean;
+  validation_error: string | null;
+  status: MailerStatus;
+  attempts: number;
+  last_error: string | null;
+  sent_at: string | null;
+  dry_run_sent: boolean;
+  source: string | null;
+  contact_id: number | null;
+  created_at: string | null;
+};
+
+export type MailerImportResult = {
+  extracted: number;
+  inserted: number;
+  duplicates: number;
+  invalid: number;
+  skipped: { name?: string; reason: string }[];
+  requires_ocr?: boolean;
+  ocr_available?: boolean;
+  pages?: number;
+  message?: string;
+};
+
+export type MailerStats = {
+  total: number;
+  valid_emails: number;
+  invalid_emails: number;
+  sent: number;
+  pending: number;
+  failed: number;
+  unsubscribed: number;
+  dry_run_tested: number;
+  duplicates: number;
+  sent_today: number;
+  daily_cap: number;
+};
+
+export type MailerSettings = {
+  sender_phone: string;
+  delay_ms: number;
+  batch_size: number;
+  batch_pause_ms: number;
+  dry_run: boolean;
+  daily_cap: number;
+  sender_name: string;
+  gmail_address: string | null;
+  connected: boolean;
+  resume_filename: string | null;
+  ocr_available: boolean;
+};
+
+export type MailerTemplate = { subject: string; body_html: string; body_text: string; updated_at: string | null; placeholders: string[] };
+
+export type MailerPreview = { subject: string; html: string; text: string; warnings: string[]; to: string; from: string; attachment: string | null };
+
+export type MailerCampaign = {
+  id: number;
+  status: "running" | "paused" | "stopped" | "completed";
+  total: number;
+  sent: number;
+  failed: number;
+  skipped: number;
+  processed: number;
+  dry_run: boolean;
+  note: string | null;
+  job_id: string | null;
+  job_running: boolean;
+  started_at: string | null;
+  finished_at: string | null;
+};
+
+export type MailerSnapshot = { campaign: MailerCampaign | null; job: JobSummary | null; resumable: boolean; ineligible?: number };
+
+export type MailerLog = {
+  id: number;
+  recipient_id: number | null;
+  campaign_id: number | null;
+  email: string;
+  company: string | null;
+  title: string | null;
+  subject: string | null;
+  status: "sent" | "failed" | "skipped" | "retry" | "deferred";
+  error: string | null;
+  dry_run: boolean;
+  attempt: number;
+  created_at: string | null;
+};
+
+export type MailerSuppression = { id: number; email: string; reason: string | null; created_at: string | null };

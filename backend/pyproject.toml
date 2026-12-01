@@ -29,10 +29,15 @@ dependencies = [
     "pypdf>=5",
     "python-docx>=1.1",
     "openpyxl>=3.1",
+    "pdfplumber>=0.11",  # bulk mailer: recruiter tables from PDFs (word positions)
+    "xlrd>=2.0",         # bulk mailer: legacy .xls lists
+    "dnspython>=2.6",    # bulk mailer: optional MX check
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "aiosmtpd>=1.4"]
+# OCR for scanned recruiter-list PDFs in the bulk mailer (also needs the tesseract + poppler binaries)
+ocr = ["pytesseract>=0.3", "pdf2image>=1.17"]
 # Extra LLM providers for LLM_MODELS (Gemini via langchain-google-genai is always installed)
 openai = ["langchain-openai"]
 anthropic = ["langchain-anthropic"]

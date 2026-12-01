@@ -37,3 +37,31 @@ test("copy out", () => {
   assert.equal(formatTags(["#python", "#react"], "hashtag"), "#python #react");
   assert.equal(formatTags(["python developer", "react"], "keyword"), "python developer, react");
 });
+
+test("a row of cells copied from Excel / Sheets (tabs)", () => {
+  assert.deepEqual(parseTags("python developer\treact\tnode.js", "keyword"), ["python developer", "react", "node.js"]);
+  assert.deepEqual(parseTags("#python\t#react", "hashtag"), ["#python", "#react"]);
+});
+
+test("hashtags in scripts with vowel signs stay whole", () => {
+  assert.deepEqual(parseTags("#नौकरी #jobs", "hashtag"), ["#नौकरी", "#jobs"]);
+  assert.equal(cleanHashtag("#नौकरी!"), "#नौकरी");
+});
+
+test("space-separated PascalCase/compound tags split in both hashtag and keyword modes", () => {
+  const pasted =
+    "FullStackDeveloper MERNStackDeveloper NodeJSDeveloper ReactDeveloper Redis Microservices HyderabadJobs";
+  assert.equal(parseTags(pasted, "hashtag").length, 7);
+  assert.deepEqual(parseTags(pasted, "keyword"), [
+    "fullstackdeveloper",
+    "mernstackdeveloper",
+    "nodejsdeveloper",
+    "reactdeveloper",
+    "redis",
+    "microservices",
+    "hyderabadjobs",
+  ]);
+  // Multi-word job titles with spaces still stay as one keyword
+  assert.deepEqual(parseTags("NodeJS Developer", "keyword"), ["nodejs developer"]);
+  assert.deepEqual(parseTags("Senior Python Backend Developer", "keyword"), ["senior python backend developer"]);
+});

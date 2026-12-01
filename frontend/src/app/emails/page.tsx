@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { OutreachPanel } from "@/components/email/OutreachPanel";
-import { buttonClass, Card, EmptyState, ErrorNote, Notice, PageHeader, Skeleton } from "@/components/ui";
+import { BulkMailerPanel } from "@/components/mailer/BulkMailerPanel";
+import { buttonClass, Card, EmptyState, ErrorNote, Notice, PageHeader, Segmented, Skeleton } from "@/components/ui";
 import { api, type EmailSettings, type EmailStats } from "@/lib/api";
 
 export default function EmailsPage() {
@@ -37,7 +38,44 @@ function PaidOnly() {
   );
 }
 
+type Tab = "outreach" | "bulk";
+
 function EmailsContent() {
+  const [tab, setTab] = useState<Tab>("outreach");
+
+  // ?tab=bulk deep link (read from the URL directly so no Suspense boundary is needed)
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("tab") === "bulk") setTimeout(() => setTab("bulk"), 0);
+  }, []);
+
+  const pick = (t: Tab) => {
+    setTab(t);
+    const url = new URL(window.location.href);
+    if (t === "bulk") url.searchParams.set("tab", "bulk");
+    else url.searchParams.delete("tab");
+    window.history.replaceState(null, "", url);
+  };
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Emails"
+        description={tab === "outreach"
+          ? "jobscout writes a short, honest email to each recruiter from your resume. Read each one, change anything you like, then send it from your Gmail."
+          : "Send one template to a whole list of recruiters (uploaded, pasted or scraped) as a paced campaign from your Gmail."}
+        actions={
+          <Segmented label="Email mode" value={tab} onChange={pick} options={[
+            { value: "outreach", label: "AI outreach" },
+            { value: "bulk", label: "Bulk mailer" },
+          ]} />
+        }
+      />
+      {tab === "outreach" ? <OutreachContent /> : <BulkMailerPanel />}
+    </div>
+  );
+}
+
+function OutreachContent() {
   const [settings, setSettings] = useState<EmailSettings | null>(null);
   const [stats, setStats] = useState<EmailStats | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,10 +93,6 @@ function EmailsContent() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Emails"
-        description="jobscout writes a short, honest email to each recruiter from your resume. Read each one, change anything you like, then send it from your Gmail."
-      />
       <ErrorNote message={error} />
 
       {settings && !settings.connected && (

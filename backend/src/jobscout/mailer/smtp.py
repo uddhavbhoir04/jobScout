@@ -181,13 +181,19 @@ class GmailSender:
                 pass
             self._server = None
 
-    def send(self, to: str, subject: str, body: str, attach_resume: bool = True) -> str:
+    def send(self, to: str, subject: str, body: str, attach_resume: bool = True, html: str | None = None,
+             headers: dict[str, str] | None = None) -> str:
+        """Plain-text email (AI outreach), or text + HTML alternative when `html` is given (bulk mailer)."""
         msg = EmailMessage()
         msg["From"] = formataddr((self.cfg.sender_name or "", self.cfg.gmail))
         msg["To"] = to
         msg["Subject"] = subject
         msg["Message-ID"] = make_msgid(domain=self.cfg.gmail.split("@")[-1])
+        for name, value in (headers or {}).items():
+            msg[name] = value
         msg.set_content(body)
+        if html:
+            msg.add_alternative(html, subtype="html")
         if self._attachment and attach_resume:
             data, main, sub, name = self._attachment
             msg.add_attachment(data, maintype=main, subtype=sub, filename=name)

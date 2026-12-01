@@ -42,7 +42,7 @@ class SettingsIn(BaseModel):
     gmail_address: str | None = Field(default=None, max_length=320)
     app_password: str | None = Field(default=None, max_length=100)  # omitted/empty = keep current
     sender_name: str | None = Field(default=None, max_length=120)
-    daily_cap: int | None = Field(default=None, ge=1, le=200)
+    daily_cap: int | None = Field(default=None, ge=1, le=500)  # Gmail allows ~500/day; shared with bulk mailer
     profile_text: str | None = Field(default=None, max_length=8000)
 
 

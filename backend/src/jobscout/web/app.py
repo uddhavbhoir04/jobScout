@@ -31,6 +31,7 @@ from jobscout.web.auth import current_user
 from jobscout.web.auth import profile_router
 from jobscout.web.auth import router as auth_router
 from jobscout.web.email_api import router as email_router
+from jobscout.web.mailer_api import router as mailer_router
 from jobscout.web.apply_api import router as apply_router
 from jobscout.web.links_api import router as links_router
 from jobscout.web.telegram_api import router as telegram_router
@@ -56,6 +57,7 @@ async def require_internal_key(request: Request, call_next):
 app.include_router(auth_router)
 app.include_router(profile_router)
 app.include_router(email_router)
+app.include_router(mailer_router)
 app.include_router(telegram_router)
 app.include_router(apply_router)
 app.include_router(links_router)

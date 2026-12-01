@@ -82,13 +82,18 @@ def _release_stale(session) -> None:
 
 
 def sent_today(session, user_id: int | None = None) -> int:
-    """Emails this user sent today (each user sends from their own Gmail, with their own daily cap)."""
+    """Emails this user sent today from their Gmail: AI outreach plus bulk mailer (one shared daily cap)."""
     midnight = now().replace(hour=0, minute=0, second=0, microsecond=0)
-    return session.scalar(_mine(
+    outreach = session.scalar(_mine(
         select(func.count()).select_from(EmailOutreach).join(Contact)
         .where(EmailOutreach.status == EmailStatus.sent, EmailOutreach.sent_at >= midnight),
         user_id,
     )) or 0
+    if user_id is None:
+        return outreach
+    from jobscout.mailer.bulk.store import sent_today as bulk_sent_today
+
+    return outreach + bulk_sent_today(session, user_id)  # same Gmail account, so one shared daily cap
 
 
 def _due_query(user_id: int | None = None, ids: list[int] | None = None):

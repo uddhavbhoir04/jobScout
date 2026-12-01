@@ -20,8 +20,9 @@ posts_app = typer.Typer(help="Browse scraped posts.", no_args_is_help=True)
 contacts_app = typer.Typer(help="Browse / export contacts.", no_args_is_help=True)
 email_app = typer.Typer(help="Draft, send and track outreach emails.", no_args_is_help=True)
 user_app = typer.Typer(help="App users (each user has their own accounts and data).", no_args_is_help=True)
+mailer_app = typer.Typer(help="Bulk mailer (Emails → Bulk mailer).", no_args_is_help=True)
 for sub, name in [(db_app, "db"), (user_app, "user"), (account_app, "account"), (posts_app, "posts"),
-                  (contacts_app, "contacts"), (email_app, "email")]:
+                  (contacts_app, "contacts"), (email_app, "email"), (mailer_app, "mailer")]:
     app.add_typer(sub, name=name)
 
 console = Console()
@@ -479,3 +480,16 @@ def email_mark(outreach_id: int, status: EmailStatus, reason: str = typer.Option
 
 if __name__ == "__main__":
     app()
+
+
+# ---------------------------------------------------------------- bulk mailer
+@mailer_app.command("import-sqlite")
+def mailer_import_sqlite(
+    path: Path = typer.Argument(..., exists=True, dir_okay=False, help="job-mailer's backend/data/app.db"),
+    template: bool = typer.Option(True, help="Also replace your bulk template with job-mailer's."),
+):
+    """Copy recruiters, unsubscribes, template, settings and send history from the old job-mailer app."""
+    from jobscout.mailer.bulk.importer import import_job_mailer
+
+    counts = import_job_mailer(path, _user_id(), with_template=template)
+    console.print("[green]Imported from job-mailer:[/green] " + ", ".join(f"{v} {k}" for k, v in counts.items()))

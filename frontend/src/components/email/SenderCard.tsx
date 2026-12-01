@@ -134,8 +134,8 @@ export function SenderCard({ settings, onChange }: { settings: EmailSettings; on
               </div>
               <div>
                 <Label htmlFor="daily-cap">Emails per day</Label>
-                <Input id="daily-cap" type="number" inputMode="numeric" min={1} max={200} value={dailyCap}
-                  onChange={(e) => setDailyCap(Math.max(1, Math.min(200, Number(e.target.value) || 1)))} />
+                <Input id="daily-cap" type="number" inputMode="numeric" min={1} max={500} value={dailyCap}
+                  onChange={(e) => setDailyCap(Math.max(1, Math.min(500, Number(e.target.value) || 1)))} />
               </div>
             </div>
             <ErrorNote message={error} />

@@ -5,6 +5,9 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import { formatTags, parseTags } from "@/lib/tags";
 import { cn } from "../ui";
 
+/** Searches take at most 30 keywords (the backend's limit). */
+export const MAX_KEYWORDS = 30;
+
 export function TagInput({
   id,
   value,
@@ -14,6 +17,9 @@ export function TagInput({
   placeholder,
   mode = "hashtag",
   describedBy,
+  max = mode === "keyword" ? MAX_KEYWORDS : undefined,
+  exclude = [],
+  excludeNote,
 }: {
   id: string;
   value: string[];
@@ -23,6 +29,11 @@ export function TagInput({
   placeholder: string;
   mode?: "hashtag" | "keyword";
   describedBy?: string;
+  /** At most this many tags (the API's limit). */
+  max?: number;
+  /** Tags that can't be added (e.g. #hiring, which a search adds itself); `excludeNote` says why. */
+  exclude?: string[];
+  excludeNote?: string;
 }) {
   const [draft, setDraft] = useState("");
   const [note, setNote] = useState("");
@@ -36,13 +47,17 @@ export function TagInput({
     noteTimer.current = setTimeout(() => setNote(""), 4000);
   };
 
-  /** Add the tags found in `raw`; returns [added, already there]. */
-  const add = (raw: string): [number, number] => {
+  /** Add the tags found in `raw` and say what happened (always when pasting; typing only when something was left out). */
+  const add = (raw: string, pasted = false) => {
     const next = [...value];
     let added = 0;
     let dupes = 0;
+    let over = 0;
+    let excluded = 0;
     for (const t of parseTags(raw, mode)) {
-      if (next.includes(t)) dupes++;
+      if (exclude.includes(t)) excluded++;
+      else if (next.includes(t)) dupes++;
+      else if (max !== undefined && next.length >= max) over++;
       else {
         next.push(t);
         added++;
@@ -50,20 +65,17 @@ export function TagInput({
     }
     if (added) onChange(next);
     setDraft("");
-    return [added, dupes];
+    const parts = [
+      added ? `Added ${added} ${noun}${added === 1 ? "" : "s"}` : "",
+      dupes ? `${dupes} already there` : "",
+      over ? `${over} left out: the limit is ${max} ${noun}s` : "",
+      excluded ? excludeNote ?? `${excluded} not allowed here` : "",
+    ].filter(Boolean);
+    if (pasted && parts.length === 0) say(`No ${noun}s found in what you pasted.`);
+    else if (pasted || over || excluded) say(parts.join(", ") + ".");
   };
 
-  const paste = (text: string) => {
-    const [added, dupes] = add(`${draft} ${text}`);
-    if (!added && !dupes) say(`No ${noun}s found in what you pasted.`);
-    else {
-      say(
-        [added ? `Added ${added} ${noun}${added === 1 ? "" : "s"}` : "", dupes ? `${dupes} already there` : ""]
-          .filter(Boolean)
-          .join(", ") + ".",
-      );
-    }
-  };
+  const paste = (text: string) => add(`${draft} ${text}`, true);
 
   const copyAll = () => {
     navigator.clipboard?.writeText(formatTags(value, mode)).then(() => {
